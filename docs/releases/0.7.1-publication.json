@@ -1,0 +1,178 @@
+{
+  "schema_version": 1,
+  "milestone": "0.7.1",
+  "recordedAt": "2026-11-20T17:23:49Z",
+  "candidate": "44304c55949bb6b69ee1ca3a1d1bc6989c647e02",
+  "npm": "published-and-verified",
+  "publisher": {
+    "command": "./scripts/publish.sh --publish-only",
+    "source": "local environment, from the candidate commit",
+    "window": {
+      "first": "2026-11-20T16:25:28.275Z",
+      "last": "2026-11-20T17:15:20.460Z"
+    },
+    "order": "dependency order: core, adapters, redteam, reports, sdk, cli",
+    "receipts": "one per package under the git common directory (npm-publication/); each receipt names the candidate, the version and state published, and its integrity matches the registry",
+    "runs": {
+      "count": 4,
+      "detail": "One publisher run and three reconciling re-runs, all of the same candidate. Each re-run checked the registry and the receipts, kept versions already on npm and published only what was missing. No version was published twice, replaced or unpublished.",
+      "interruptions": [
+        "npm kept @artemiskit/adapter-ling 0.1.14 in its validating state longer than the publisher waited, so the first run stopped; a re-run reconciled it as published and continued.",
+        "A re-run stopped on a request timeout while npm validated @artemiskit/sdk 0.7.1.",
+        "Local main had moved past the candidate, so the fourth run used a clean detached checkout of 44304c5. It finished sdk 0.7.1 and cli 0.7.1 and rewrote all 12 receipts for the candidate."
+      ]
+    }
+  },
+  "registryGate": "bun scripts/verify-release.mjs registry docs/releases/0.7.1.json: passed",
+  "installedArchiveIntegrity": "all-12-match-registry-integrities",
+  "archiveParity": "the registry integrity of all 12 packages equals the sha512 of the archive recorded by the final local release gate in 0.7.1-validation.json",
+  "distTagLatest": "all 12 packages: latest is the published version",
+  "packages": [
+    {
+      "name": "@artemiskit/adapter-anthropic",
+      "version": "0.1.26",
+      "integrity": "sha512-xwL0GTwDsA/hIuUazM0nbTQPwRsuBAqrJds4x1igoe1HRPuq9EG5mV33ziFoDBX3/1n4/AHDJwnF1VhXMvwBXw==",
+      "shasum": "1df0395776b684e51f5d3b59a1dded96093959c9",
+      "publishedAt": "2026-11-20T16:28:55.006Z",
+      "state": "published",
+      "annotatedTag": "@artemiskit/adapter-anthropic@0.1.26"
+    },
+    {
+      "name": "@artemiskit/adapter-deepagents",
+      "version": "0.2.15",
+      "integrity": "sha512-4cHSPMuE7ZQT8b3NrgQh24/XMeWD8XtcGiEDCuOZkES/aUyMs3RKUToveC8ig+/W74neNk9wqACIHKIa4K+YHA==",
+      "shasum": "dd5bb68972f8a94e8377be1dad874d5871ab81be",
+      "publishedAt": "2026-11-20T16:30:35.540Z",
+      "state": "published",
+      "annotatedTag": "@artemiskit/adapter-deepagents@0.2.15"
+    },
+    {
+      "name": "@artemiskit/adapter-langchain",
+      "version": "0.2.15",
+      "integrity": "sha512-lMLRLu+Q11ByTYyUQVXIE+/sC6Le0j948U8aHhfPcHTWuQiqyb+YdDsD89Km8fDY0vudQaJoAbecqoaclbMxQA==",
+      "shasum": "c06ef0528e48426449032fcadf83bb62fd6fe86b",
+      "publishedAt": "2026-11-20T16:32:56.144Z",
+      "state": "published",
+      "annotatedTag": "@artemiskit/adapter-langchain@0.2.15"
+    },
+    {
+      "name": "@artemiskit/adapter-ling",
+      "version": "0.1.14",
+      "integrity": "sha512-KZDPTJazAJlO5dzpmo5Nix0Kl3ZNLhNzuoO+4k3uYiN0Qo/Yr6+/iBEcqGfH/KtZcK5hBn3WszRlo+ybrp2nRA==",
+      "shasum": "155539d77d0254d3b535bd022e340e4ec9f986be",
+      "publishedAt": "2026-11-20T16:44:43.963Z",
+      "state": "published",
+      "annotatedTag": "@artemiskit/adapter-ling@0.1.14"
+    },
+    {
+      "name": "@artemiskit/adapter-openai",
+      "version": "0.2.1",
+      "integrity": "sha512-FxB1V36LWHDIjnRnrjp8LSs5wxdHwwq2206Oea4GOadcEdA/HAnkbysjPi8622WCpflJ/6M3htX13MpeQY3UqQ==",
+      "shasum": "f068e5aa863c9f967feac090bf20e58e6e1d3c5a",
+      "publishedAt": "2026-11-20T16:53:26.140Z",
+      "state": "published",
+      "annotatedTag": "@artemiskit/adapter-openai@0.2.1"
+    },
+    {
+      "name": "@artemiskit/adapter-trueforge",
+      "version": "0.1.14",
+      "integrity": "sha512-0BmUOKVcR27mH47B98XaGgB0ZyushCrr60c3aW3nal2+dN5sQA7GYGWlEV2mOT9/PWMkMhkky2Oo6/EqGvI2Vw==",
+      "shasum": "29e696f6ddafd0458152df1bb933dfd1ba239d37",
+      "publishedAt": "2026-11-20T16:55:01.883Z",
+      "state": "published",
+      "annotatedTag": "@artemiskit/adapter-trueforge@0.1.14"
+    },
+    {
+      "name": "@artemiskit/adapter-vercel-ai",
+      "version": "0.1.26",
+      "integrity": "sha512-jOMDbW8Il6DDfM/ux3VbO1XLRPbnPsStUKFVNuKib33cWaAYY/2du1rh+Mg8hfNRRizw5+mmwcPGc5NmoW4wAA==",
+      "shasum": "51b583a20bf9fd62c93a37144bc4341bde770b5f",
+      "publishedAt": "2026-11-20T16:56:30.692Z",
+      "state": "published",
+      "annotatedTag": "@artemiskit/adapter-vercel-ai@0.1.26"
+    },
+    {
+      "name": "@artemiskit/cli",
+      "version": "0.7.1",
+      "integrity": "sha512-5d+CW+kPqRhqfwGEAnixXk/xlE+vX6p+hQWzBZ9O3QP2U0Bh1efjftd0aXjRQxho5C53ljdvwof4RR3W4JnlkA==",
+      "shasum": "5bd219b74537d4b90290e70f8b7f4b68724222d8",
+      "publishedAt": "2026-11-20T17:15:20.460Z",
+      "state": "published",
+      "annotatedTag": "@artemiskit/cli@0.7.1"
+    },
+    {
+      "name": "@artemiskit/core",
+      "version": "0.7.1",
+      "integrity": "sha512-SpAtWEbW9tUrL2oQVvCtxth5b4ww6tFuliVcFGkHvUPsm02CXgbXUzW+e5vqw9MjvkvpLuKiNRu7aiFQE51rIQ==",
+      "shasum": "d3628a1fd7a9d3f2af2163df88e272d7681e3373",
+      "publishedAt": "2026-11-20T16:25:28.275Z",
+      "state": "published",
+      "annotatedTag": "@artemiskit/core@0.7.1"
+    },
+    {
+      "name": "@artemiskit/redteam",
+      "version": "0.3.14",
+      "integrity": "sha512-9RxhYNRnBGGZa3n3FxfkNQw9qkaMCQGqWNCOfIIopj2asH4Qk/i2oe2Ekc4F7UQdTJ99N3a4ma+C6yr+zpXl8Q==",
+      "shasum": "ffc7729cd694c5f6394677046325628f539225aa",
+      "publishedAt": "2026-11-20T16:59:02.151Z",
+      "state": "published",
+      "annotatedTag": "@artemiskit/redteam@0.3.14"
+    },
+    {
+      "name": "@artemiskit/reports",
+      "version": "0.6.1",
+      "integrity": "sha512-5U7J68M4qQrxTDxIoFekYYqMGCsNAEKQns4t/+7nhiwtCgo06A/PgMT+Co2/P8GVoX5qIfWlhXMyUm3UVvJLaQ==",
+      "shasum": "06a7a96300398db570e258842af2d2e8dedeaf7f",
+      "publishedAt": "2026-11-20T17:01:31.042Z",
+      "state": "published",
+      "annotatedTag": "@artemiskit/reports@0.6.1"
+    },
+    {
+      "name": "@artemiskit/sdk",
+      "version": "0.7.1",
+      "integrity": "sha512-LAHBSy7Wbr5SEBFrILEH/BEqkZLpmR1/85Ffx2izL1FGYQ9tD9O12IiQIsZ+4QcBdVrhn7Mhdwysy5I5DjW63g==",
+      "shasum": "c14ec8ec29c1a26260f0c850275a7ae699eb92ba",
+      "publishedAt": "2026-11-20T17:04:20.671Z",
+      "state": "published",
+      "annotatedTag": "@artemiskit/sdk@0.7.1"
+    }
+  ],
+  "remote": {
+    "status": "tags-pushed-and-verified",
+    "milestoneTag": "v0.7.1",
+    "candidate": "44304c55949bb6b69ee1ca3a1d1bc6989c647e02",
+    "remoteTagsVerified": 13,
+    "tagsGate": "bun scripts/verify-release.mjs tags docs/releases/0.7.1.json (run from the v0.7.1 revision): passed",
+    "completedGate": "bun scripts/verify-release.mjs completed docs/releases/0.7.1.json: passed",
+    "main": {
+      "commit": "44304c55949bb6b69ee1ca3a1d1bc6989c647e02",
+      "note": "origin/main is the candidate; the release tags point at it."
+    },
+    "githubRelease": {
+      "url": "https://github.com/code-sensei/artemiskit/releases/tag/v0.7.1",
+      "publishedAt": "2026-11-20T17:22:00Z"
+    }
+  },
+  "registryConsumer": {
+    "command": "node scripts/verify-package-consumers.mjs --registry --docker",
+    "source": "npm-registry",
+    "runtimes": {
+      "node": "v26.8.1",
+      "bun": "1.4.2"
+    },
+    "checks": [
+      "Node and Bun SDK experiment validate, run and report",
+      "live run refused without authorization",
+      "installed CLI parity with the SDK",
+      "TypeScript NodeNext and bundler consumers"
+    ],
+    "status": "passed"
+  },
+  "ci": {
+    "workflow": "Release",
+    "run": "https://github.com/code-sensei/artemiskit/actions/runs/44782255810",
+    "trigger": "push of main at 44304c5",
+    "conclusion": "failure",
+    "detail": "The job was not started because the account is locked over billing. It ran for 3 seconds, published nothing and opened no pull request. The local publisher was the only publisher for this revision."
+  }
+}

@@ -350,6 +350,8 @@ export interface ResolvedConfig {
   seed?: number;
   /** Declared `reasoning_effort` sent with each request (for example `none` or `medium`) */
   reasoning_effort?: string;
+  /** Provider totals include hidden reasoning tokens, counted as output (opt-in) */
+  total_includes_hidden_reasoning?: boolean;
 
   /** Source tracking - where each value came from */
   source: {
@@ -370,6 +372,7 @@ export interface ResolvedConfig {
     temperature?: ConfigSource;
     max_tokens?: ConfigSource;
     reasoning_effort?: ConfigSource;
+    total_includes_hidden_reasoning?: ConfigSource;
   };
 }
 

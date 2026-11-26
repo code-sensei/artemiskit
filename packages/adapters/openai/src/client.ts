@@ -16,6 +16,7 @@ import OpenAI from 'openai';
 import type { ReasoningEffort } from 'openai/resources/shared';
 import { runtimeFetch } from './runtime-fetch';
 import type { AzureOpenAIAdapterConfig, OpenAIAdapterConfig } from './types';
+import { readCompletionUsage } from './usage';
 
 export class OpenAIAdapter implements ModelClient {
   private client: OpenAI;
@@ -109,20 +110,11 @@ export class OpenAIAdapter implements ModelClient {
       id: response.id || nanoid(),
       model: response.model,
       text: choice.message.content || '',
-      tokens: {
-        prompt: response.usage?.prompt_tokens ?? 0,
-        completion: response.usage?.completion_tokens ?? 0,
-        total: response.usage?.total_tokens ?? 0,
-      },
-      usageAvailable:
-        response.usage != null &&
-        [
-          response.usage.prompt_tokens,
-          response.usage.completion_tokens,
-          response.usage.total_tokens,
-        ].every((count) => Number.isSafeInteger(count) && count >= 0) &&
-        response.usage.total_tokens ===
-          response.usage.prompt_tokens + response.usage.completion_tokens,
+      ...readCompletionUsage(
+        response.usage,
+        this.config.provider === 'openai' &&
+          (this.config as OpenAIAdapterConfig).totalIncludesHiddenReasoning === true
+      ),
       latencyMs,
       finishReason: this.mapFinishReason(choice.finish_reason),
       toolCalls: choice.message.tool_calls?.map((tc) => {

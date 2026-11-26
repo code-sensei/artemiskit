@@ -77,3 +77,51 @@ describe('reasoning settings reach the adapter', () => {
     });
   });
 });
+
+describe('totalIncludesHiddenReasoning reaches the openai adapter', () => {
+  test('a config-file setting survives loading and is recorded with its source', () => {
+    const fileConfig = ArtemisConfigSchema.parse({
+      providers: { openai: { apiKey: 'test', totalIncludesHiddenReasoning: true } },
+    });
+    const { adapterConfig, resolvedConfig } = buildAdapterConfig({
+      provider: 'openai',
+      model: 'gemini-3.8-flash',
+      fileConfig,
+    });
+    expect(
+      (adapterConfig as { totalIncludesHiddenReasoning?: boolean }).totalIncludesHiddenReasoning
+    ).toBe(true);
+    expect(resolvedConfig.total_includes_hidden_reasoning).toBe(true);
+    expect(resolvedConfig.source.total_includes_hidden_reasoning).toBe('config');
+  });
+
+  test('a scenario setting overrides the config file', () => {
+    const fileConfig = ArtemisConfigSchema.parse({
+      providers: { openai: { totalIncludesHiddenReasoning: true } },
+    });
+    const { adapterConfig, resolvedConfig } = buildAdapterConfig({
+      provider: 'openai',
+      model: 'm',
+      fileConfig,
+      scenarioConfig: { totalIncludesHiddenReasoning: false },
+    });
+    expect('totalIncludesHiddenReasoning' in adapterConfig).toBe(false);
+    expect(resolvedConfig.total_includes_hidden_reasoning).toBeUndefined();
+  });
+
+  test('unset means nothing is sent to the adapter or recorded', () => {
+    const { adapterConfig, resolvedConfig } = buildAdapterConfig({
+      provider: 'openai',
+      model: 'm',
+    });
+    expect('totalIncludesHiddenReasoning' in adapterConfig).toBe(false);
+    expect(resolvedConfig.total_includes_hidden_reasoning).toBeUndefined();
+    expect(resolvedConfig.source.total_includes_hidden_reasoning).toBeUndefined();
+  });
+
+  test('a non-boolean value is rejected when the config loads', () => {
+    expect(() =>
+      ArtemisConfigSchema.parse({ providers: { openai: { totalIncludesHiddenReasoning: 'yes' } } })
+    ).toThrow();
+  });
+});

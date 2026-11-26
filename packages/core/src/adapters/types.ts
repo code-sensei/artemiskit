@@ -179,6 +179,8 @@ export interface OpenAIAdapterConfig extends BaseAdapterConfig {
   organization?: string;
   /** Opt-in `reasoning_effort`; `none` turns thinking off on servers that support it. */
   reasoningEffort?: 'none' | 'minimal' | 'low' | 'medium' | 'high';
+  /** Opt-in: `total_tokens` includes hidden reasoning tokens, counted as output when present. */
+  totalIncludesHiddenReasoning?: boolean;
 }
 
 /**

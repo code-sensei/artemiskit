@@ -64,6 +64,8 @@ export const ProviderConfigSchema = z
     thinking: z.object({ type: z.enum(['enabled', 'disabled']) }).optional(),
     /** OpenAI-compatible `reasoning_effort` for the openai provider. */
     reasoningEffort: z.enum(['none', 'minimal', 'low', 'medium', 'high', 'xhigh']).optional(),
+    /** openai provider: `total_tokens` includes hidden reasoning, counted as output. */
+    totalIncludesHiddenReasoning: z.boolean().optional(),
     enableSearch: z.boolean().optional(),
     searchOptions: z.record(z.unknown()).optional(),
   })

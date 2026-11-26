@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AgentWorkflow } from '@artemiskit/core';
-import { stringify } from 'yaml';
+import { parse, stringify } from 'yaml';
 import { createCLI } from '../../cli';
 import { buildAgentWorkflow } from '../../commands/agent-workflow';
 
@@ -195,6 +195,43 @@ describe('native workflow CLI boundary', () => {
     ).toBe('PRIVATE-OUTPUT');
     expect((await stat(join(f.directory, 'state.json'))).mode & 0o777).toBe(0o600);
     expect((await stat(join(f.directory, 'record.json'))).mode & 0o777).toBe(0o600);
+  });
+  test('a configured totalIncludesHiddenReasoning reaches workflow run usage accounting', async () => {
+    // Gemini thinking models: total_tokens also counts thinking absent from completion_tokens.
+    const thinking = async (response: Response) => {
+      const body = (await response.json()) as Record<string, unknown>;
+      body.usage = { prompt_tokens: 38, completion_tokens: 5, total_tokens: 74 };
+      return Response.json(body);
+    };
+    for (const enabled of [true, false]) {
+      const f = await fixture((body) =>
+        thinking(
+          body.messages.some((message) => message.role === 'tool')
+            ? completion()
+            : completion('', {
+                name: 'write_file',
+                arguments: { path: 'result.txt', content: 'PRIVATE-OUTPUT' },
+              })
+        )
+      );
+      if (enabled) {
+        const path = join(f.directory, 'config.yaml');
+        const config = parse(await readFile(path, 'utf8'));
+        config.providers.openai.totalIncludesHiddenReasoning = true;
+        await writeFile(path, stringify(config));
+      }
+      const result = await f.run('run', 'workflow.yaml');
+      const record = JSON.parse(result.stdout);
+      if (enabled) {
+        expect(result.exit).toBe(0);
+        expect(record.execution).toBe('completed');
+        expect(record.usage.reported).toEqual({ prompt: 76, completion: 72, total: 148 });
+      } else {
+        expect(result.exit).not.toBe(0);
+        expect(record.reason).toBe('invalid_response');
+        expect(f.requests).toHaveLength(1);
+      }
+    }
   });
   test('policy path denial and malformed original arguments have distinct exit codes', async () => {
     for (const malformed of [false, true]) {

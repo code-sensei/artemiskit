@@ -260,6 +260,17 @@ function buildOpenAIConfig(options: ProviderBuildOptions): AdapterConfigResult {
     }
   );
 
+  const resolvedHiddenReasoning = resolveValueWithSource<boolean>(
+    { value: scenarioConfig?.totalIncludesHiddenReasoning, source: 'scenario' },
+    {
+      value: (fileProviderConfig as { totalIncludesHiddenReasoning?: boolean } | undefined)
+        ?.totalIncludesHiddenReasoning,
+      source: 'config',
+    }
+  );
+  // Only an explicit true changes usage accounting; false and unset keep the default untouched.
+  const hiddenReasoningInTotal = resolvedHiddenReasoning.value === true;
+
   // Temperature and maxTokens only come from CLI options
   const resolvedTemperature = resolveValueWithSource<number>({ value: temperature, source: 'cli' });
 
@@ -279,12 +290,14 @@ function buildOpenAIConfig(options: ProviderBuildOptions): AdapterConfigResult {
       timeout: resolvedTimeout.value,
       maxRetries: resolvedMaxRetries.value,
       ...(resolvedReasoningEffort.value ? { reasoningEffort: resolvedReasoningEffort.value } : {}),
+      ...(hiddenReasoningInTotal ? { totalIncludesHiddenReasoning: true } : {}),
     } as AdapterConfig,
     resolvedConfig: {
       provider,
       model: resolvedModel.value,
       base_url: resolvedBaseUrl.value,
       ...(resolvedReasoningEffort.value ? { reasoning_effort: resolvedReasoningEffort.value } : {}),
+      ...(hiddenReasoningInTotal ? { total_includes_hidden_reasoning: true } : {}),
       organization: resolvedOrganization.value,
       timeout: resolvedTimeout.value,
       max_retries: resolvedMaxRetries.value,
@@ -301,6 +314,9 @@ function buildOpenAIConfig(options: ProviderBuildOptions): AdapterConfigResult {
         max_tokens: resolvedMaxTokens.source,
         ...(resolvedReasoningEffort.value
           ? { reasoning_effort: resolvedReasoningEffort.source }
+          : {}),
+        ...(hiddenReasoningInTotal
+          ? { total_includes_hidden_reasoning: resolvedHiddenReasoning.source }
           : {}),
       },
     },

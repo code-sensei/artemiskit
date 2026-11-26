@@ -15,6 +15,12 @@ export interface OpenAIAdapterConfig {
   organization?: string;
   /** Opt-in `reasoning_effort` sent with every chat completion; omitted when unset. */
   reasoningEffort?: OpenAIReasoningEffort;
+  /**
+   * Opt-in: the server's `total_tokens` also counts hidden reasoning tokens missing from
+   * `completion_tokens` (Google's Gemini endpoint for thinking models). A total above
+   * prompt + completion is then reported as available, with the difference counted as output.
+   */
+  totalIncludesHiddenReasoning?: boolean;
 }
 
 export interface AzureOpenAIAdapterConfig {

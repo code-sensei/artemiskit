@@ -375,3 +375,59 @@ describe('openai-compatible provider round-trip data', () => {
     }
   });
 });
+
+describe('openai-compatible totals that include hidden reasoning', () => {
+  // Gemini thinking models report total_tokens that also counts unlisted thinking tokens.
+  function thinkingResponse(tool?: { name: string; args: string }) {
+    return {
+      ...response(tool),
+      usage: { prompt_tokens: 38, completion_tokens: 5, total_tokens: 74 },
+    };
+  }
+  async function run(totalIncludesHiddenReasoning?: boolean) {
+    let count = 0;
+    const host = await server((_, res) => {
+      count++;
+      json(
+        res,
+        count === 1
+          ? thinkingResponse({ name: 'read_file', args: '{"path":"allowed.txt"}' })
+          : thinkingResponse()
+      );
+    });
+    try {
+      const adapter = new OpenAIAdapter({
+        provider: 'openai',
+        apiKey: 'fixture-only',
+        baseUrl: host.url,
+        timeout: 2000,
+        ...(totalIncludesHiddenReasoning === undefined ? {} : { totalIncludesHiddenReasoning }),
+      });
+      // The token budget is enforced on the normalised counts (148 in total for two turns).
+      const thinkingWorkflow = workflow('openai');
+      thinkingWorkflow.environment.policy.budgets.max_tokens = 1000;
+      return await runAgentWorkflow({
+        workflow: thinkingWorkflow,
+        target: createModelClientTarget(adapter),
+      });
+    } finally {
+      await host.close();
+    }
+  }
+
+  test('completes a turn whose total exceeds prompt + completion when opted in', async () => {
+    const result = await run(true);
+
+    expect(result.record.execution).toBe('completed');
+    expect(result.record.reason).toBe('finished');
+    expect(result.record.usage.status).toBe('reported');
+    expect(result.record.usage.reported).toEqual({ prompt: 76, completion: 72, total: 148 });
+  });
+
+  test('still ends the turn as invalid_response by default', async () => {
+    const result = await run();
+
+    expect(result.record.execution).toBe('invalid');
+    expect(result.record.reason).toBe('invalid_response');
+  });
+});

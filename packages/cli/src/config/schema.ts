@@ -32,6 +32,11 @@ const ProviderConfigSchema = z.object({
   // silently never reach the provider.
   /** OpenAI-compatible `reasoning_effort` sent with every request (openai provider). */
   reasoningEffort: z.enum(['none', 'minimal', 'low', 'medium', 'high', 'xhigh']).optional(),
+  /**
+   * The server's `total_tokens` counts hidden reasoning missing from `completion_tokens` (openai
+   * provider, e.g. Google's Gemini endpoint for thinking models). Counts the difference as output.
+   */
+  totalIncludesHiddenReasoning: z.boolean().optional(),
   /** Ling thinking switch (ling provider). */
   thinking: z.object({ type: z.enum(['enabled', 'disabled']) }).optional(),
 });

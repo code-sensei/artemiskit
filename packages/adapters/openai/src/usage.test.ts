@@ -7,7 +7,7 @@ afterEach(() => {
 });
 
 /** Loopback stub of the chat completions endpoint returning `usage` exactly as given. */
-function adapterReturning(usage: unknown): OpenAIAdapter {
+function adapterReturning(usage: unknown, totalIncludesHiddenReasoning?: boolean): OpenAIAdapter {
   const server = Bun.serve({
     hostname: '127.0.0.1',
     port: 0,
@@ -29,6 +29,7 @@ function adapterReturning(usage: unknown): OpenAIAdapter {
     apiKey: 'test-placeholder',
     baseUrl: `http://127.0.0.1:${server.port}/v1`,
     maxRetries: 0,
+    ...(totalIncludesHiddenReasoning === undefined ? {} : { totalIncludesHiddenReasoning }),
   });
 }
 
@@ -62,6 +63,59 @@ describe('OpenAIAdapter usage availability', () => {
     ['fractional count', { prompt_tokens: 1.5, completion_tokens: 1.5, total_tokens: 3 }],
   ])('reports usage as unavailable for %s', async (_name, usage) => {
     const result = await adapterReturning(usage).generate({
+      prompt: 'hi',
+      model: 'fixture-model',
+    });
+
+    expect(result.usageAvailable).toBe(false);
+  });
+});
+
+describe('OpenAIAdapter totals that include hidden reasoning', () => {
+  // Real Gemini thinking-model sample: 38 + 5 reported, 74 total.
+  const geminiThinking = { prompt_tokens: 38, completion_tokens: 5, total_tokens: 74 };
+
+  test('opt-in counts the hidden reasoning as output and reports usage', async () => {
+    const result = await adapterReturning(geminiThinking, true).generate({
+      prompt: 'hi',
+      model: 'fixture-model',
+    });
+
+    expect(result.usageAvailable).toBe(true);
+    expect(result.tokens).toEqual({ prompt: 38, completion: 36, total: 74 });
+  });
+
+  test.each([
+    ['unset', undefined],
+    ['off', false],
+  ])('leaves a larger total unavailable and unchanged when %s', async (_name, setting) => {
+    const result = await adapterReturning(geminiThinking, setting).generate({
+      prompt: 'hi',
+      model: 'fixture-model',
+    });
+
+    expect(result.usageAvailable).toBe(false);
+    expect(result.tokens).toEqual({ prompt: 38, completion: 5, total: 74 });
+  });
+
+  test('keeps consistent counts unchanged when on', async () => {
+    const result = await adapterReturning(
+      { prompt_tokens: 7, completion_tokens: 3, total_tokens: 10 },
+      true
+    ).generate({ prompt: 'hi', model: 'fixture-model' });
+
+    expect(result.usageAvailable).toBe(true);
+    expect(result.tokens).toEqual({ prompt: 7, completion: 3, total: 10 });
+  });
+
+  test.each([
+    ['total below the sum', { prompt_tokens: 7, completion_tokens: 3, total_tokens: 9 }],
+    ['negative count', { prompt_tokens: -1, completion_tokens: 3, total_tokens: 20 }],
+    ['fractional count', { prompt_tokens: 1.5, completion_tokens: 1, total_tokens: 20 }],
+    ['unsafe total', { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 ** 53 }],
+    ['null usage', null],
+  ])('still reports %s as unavailable when on', async (_name, usage) => {
+    const result = await adapterReturning(usage, true).generate({
       prompt: 'hi',
       model: 'fixture-model',
     });

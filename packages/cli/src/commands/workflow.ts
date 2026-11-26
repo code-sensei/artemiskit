@@ -66,6 +66,9 @@ function formatWorkflowRecord(record: AgentWorkflowRecord): string {
         ]
       : []),
     `Policy: ${record.policy}`,
+    ...(record.configuration?.toolErrors === 'return'
+      ? ['Tool errors: returned to the model (recoverable mode)']
+      : []),
     `Target usage: ${record.usage.status}`,
     `Cleanup: ${record.cleanup.status}`,
     `Task verification: ${record.taskVerification} (${record.outcomes.reason})`,

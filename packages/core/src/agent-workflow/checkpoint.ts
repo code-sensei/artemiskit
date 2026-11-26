@@ -368,6 +368,22 @@ const checkpointToolValidators = new Map(
   ])
 );
 
+/** A failed/invalid simulated result the opt-in `return` mode sent to the model verbatim. */
+function returnedToolError(
+  workflow: AgentWorkflow,
+  attempt: number,
+  verified: { status: string; code?: string },
+  content: string
+): boolean {
+  return (
+    workflow.environment.tool_errors === 'return' &&
+    attempt === 1 &&
+    (verified.status === 'failed' || verified.status === 'invalid') &&
+    typeof verified.code === 'string' &&
+    content === JSON.stringify({ status: verified.status, code: verified.code })
+  );
+}
+
 /** Reconstruct the full native operation order, including calls omitted from public trace. */
 function expectedNativeEvents(p: WorkflowCheckpointPayload, workflow: AgentWorkflow) {
   const expected: NativeEvent[] = [{ type: 'started', phase: 'execution' }];
@@ -386,7 +402,7 @@ function expectedNativeEvents(p: WorkflowCheckpointPayload, workflow: AgentWorkf
     phase: NativeEvent['phase'],
     id: string,
     tool: string,
-    status: 'completed' | 'failed' = 'completed'
+    status: 'completed' | 'failed' | 'invalid' = 'completed'
   ) => {
     const metadata = {
       operationId: `tool-${++tools}`,
@@ -436,7 +452,6 @@ function expectedNativeEvents(p: WorkflowCheckpointPayload, workflow: AgentWorkf
         !workflowToolPermitted(workflow, tool.id) ||
         !workflowPathAllowed(workflow, tool.id, input) ||
         !isWorkflowJson(output) ||
-        !validators.output(output) ||
         JSON.stringify(output) !== message.content
       )
         reject('checkpoint_invalid');
@@ -476,7 +491,20 @@ function expectedNativeEvents(p: WorkflowCheckpointPayload, workflow: AgentWorkf
                 policy: workflow.environment.policy,
                 declaredTools: workflow.tools,
               });
-        if (verified.status !== 'succeeded' || !('output' in verified) || !('state' in verified))
+        if (
+          verified.status !== 'succeeded' &&
+          returnedToolError(workflow, attempt, verified, message.content)
+        ) {
+          // A returned error left state untouched and was the call's only attempt.
+          toolPair('execution', call.id, tool.id, verified.status as 'failed' | 'invalid');
+          break;
+        }
+        if (
+          verified.status !== 'succeeded' ||
+          !('output' in verified) ||
+          !('state' in verified) ||
+          !validators.output(output)
+        )
           reject('checkpoint_invalid');
         const observation =
           plan.kind === 'execute' && plan.instruction !== undefined

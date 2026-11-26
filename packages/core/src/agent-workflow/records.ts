@@ -247,6 +247,7 @@ export const workflowExecutionRecordSchema = z.object({
         .merge(AgentWorkflowGenerationSchema)
         .strict(),
       limits: WorkflowPolicySchema.shape.budgets,
+      toolErrors: z.literal('return').optional(),
     })
     .strict()
     .optional(),

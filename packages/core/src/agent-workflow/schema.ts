@@ -258,7 +258,16 @@ const definition = z
       })
       .strict(),
     environment: z
-      .object({ type: z.enum(['simulated', 'sandbox']), policy: WorkflowPolicySchema })
+      .object({
+        type: z.enum(['simulated', 'sandbox']),
+        policy: WorkflowPolicySchema,
+        /**
+         * What a failed or invalid tool result does. `stop` (default when omitted) ends the run as
+         * `tool_failed`; `return` sends the error to the model as the tool result and continues.
+         * Policy denials always stop. Omitted, not defaulted, so existing workflow hashes hold.
+         */
+        tool_errors: z.enum(['stop', 'return']).optional(),
+      })
       .strict(),
     tools: z.array(z.enum(WORKFLOW_TOOL_IDS)).min(1).max(WORKFLOW_TOOL_IDS.length),
     workflow: z

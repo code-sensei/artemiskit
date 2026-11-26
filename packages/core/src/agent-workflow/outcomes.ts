@@ -84,7 +84,9 @@ const recordSchema = z.object({
   ]),
   policy: z.enum(['passed', 'denied']),
   environment: z.enum(['simulated', 'sandbox', 'unknown']),
-  configuration: z.object({ sha256: hashSchema }).optional(),
+  configuration: z
+    .object({ sha256: hashSchema, toolErrors: z.literal('return').optional() })
+    .optional(),
   usage: z.object({
     status: z.enum(['reported', 'partial', 'unavailable']),
     reported: z.object({ prompt: count, completion: count, total: count }),
@@ -300,6 +302,15 @@ function ledger(
           record.recovery?.retries.entries.some(
             (entry) => entry.previousOperationId === event.operationId
           )
+        ) &&
+        !(
+          // Opt-in recovery returns failed/invalid tool results to the model; denials still stop.
+          (
+            event.type === 'tool_completed' &&
+            event.phase === 'execution' &&
+            (event.status === 'failed' || event.status === 'invalid') &&
+            record.configuration?.toolErrors === 'return'
+          )
         )
       )
         return invalid();
@@ -370,7 +381,9 @@ export function evaluateWorkflowDeterministicOutcomes(
       if (!evidence.configuration) evidenceFailure = finding('unavailable', 'invalid_evidence');
       else if (
         evidence.configuration.sha256 !== hash(JSON.stringify(definition)) ||
-        evidence.environment !== definition.environment.type
+        evidence.environment !== definition.environment.type ||
+        (evidence.configuration.toolErrors === 'return') !==
+          (definition.environment.tool_errors === 'return')
       )
         evidenceFailure = finding('invalid', 'configuration_mismatch');
       else if (

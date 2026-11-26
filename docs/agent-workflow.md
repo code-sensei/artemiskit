@@ -180,6 +180,10 @@ policy:
     timeout_ms: 60000
 ```
 
+An optional `environment.tool_errors: stop | return` (default `stop`) chooses whether a failed or
+invalid tool result ends the run or goes back to the model as its tool message; see
+[tool errors](workflow-execution.md#tool-errors).
+
 Commands, network tools and external effects remain unsupported. Milestone 0.6.3 accepts
 explicit bounded fault declarations after original argument and policy validation; see
 [faults and recovery](workflow-recovery.md) for supported kinds, retries and release status. Sandbox file tools use real disposable files;

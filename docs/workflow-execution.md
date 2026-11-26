@@ -60,6 +60,39 @@ inferred from a single callback. The controlled OpenAI and Ling workflow paths d
 transport retries. Arbitrary custom targets must meet the same accounting and cancellation contract
 before claiming equivalent guarantees.
 
+## Tool errors
+
+By default a tool that returns `failed` or `invalid` (for example `not_found` when the model asks
+for a document ID that doesn't exist) ends the run as `tool_failed`. The model never sees the
+error. That's the strict mode, and it stays the default.
+
+Set `environment.tool_errors: return` to let the model recover:
+
+```yaml
+environment:
+  type: simulated
+  tool_errors: return   # default: stop
+  policy:
+    # ...
+```
+
+With `return`, a `failed` or `invalid` result with a known failure code goes back to the model as
+the tool message, for example `{"status":"failed","code":"not_found"}`, and the loop continues so
+the model can retry with corrected arguments. The rest is unchanged:
+
+- Policy denials (`denied`, undeclared tools, disallowed paths) still stop as `policy_denied`.
+- Every budget (`max_actions`, `max_model_requests`, `max_tool_calls`, `max_tokens`,
+  `timeout_ms`) still applies, and each returned error counts as a tool call.
+- Injected faults and retries behave as before. A retry that runs out of attempts still stops as
+  `tool_failed`, and so does an error that follows a fault retry.
+- Malformed model tool calls (arguments that fail the tool's schema) are still rejected as
+  `invalid_response`. Only results from the environment are returned.
+
+`tool_errors` is part of the workflow, so it changes the configuration hash, and checkpoints
+record it. A run in `return` mode records `configuration.toolErrors: "return"`. Strict records
+don't carry the key, and a completed record that contains returned errors but no marker fails
+validation. Strict and recoverable runs can't be mistaken for each other.
+
 ## Preflight and validation
 
 Offline scenario validation parses the contract without loading referenced fixtures, creating an

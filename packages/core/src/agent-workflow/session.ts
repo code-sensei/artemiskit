@@ -116,6 +116,8 @@ export interface AgentWorkflowExecutionRecord {
     /** Settings sent with every target model request; host-bound fields only when bound. */
     generation: { maxTokens: number; temperature: number } & AgentWorkflowGeneration;
     limits: AgentWorkflow['environment']['policy']['budgets'];
+    /** Present only when failed/invalid tool results are returned to the model (opt-in). */
+    toolErrors?: 'return';
   };
   taskVerification: WorkflowOutcomeAssessment['status'];
   environment: 'simulated' | 'sandbox' | 'unknown';
@@ -400,6 +402,7 @@ export function createAgentWorkflowSession(
     /* Safe error returned by run. */
   }
   const target = options.target;
+  const returnToolErrors = workflow?.environment.tool_errors === 'return';
   const preflightRequested = options.preflight === true;
   const retained: AgentWorkflowEvent[] = [];
   const listeners = new Set<() => void>();
@@ -463,6 +466,9 @@ export function createAgentWorkflowSession(
               ...boundGeneration,
             },
             limits: structuredClone(workflow.environment.policy.budgets),
+            ...(workflow.environment.tool_errors === 'return'
+              ? { toolErrors: 'return' as const }
+              : {}),
           },
         }
       : {}),
@@ -1160,6 +1166,13 @@ export function createAgentWorkflowSession(
             tool: known.id,
             status,
           });
+          // Opt-in recovery: the model sees the error and may correct its call. Policy denials
+          // still stop, and a failure after an injected-fault retry stops so retry evidence stays
+          // complete (every retry chain ends in a completed attempt or a stop).
+          if (returnToolErrors && status !== 'denied' && attempt === 1) {
+            active();
+            return;
+          }
           throw new Stop(
             status === 'denied' ? 'invalid' : 'failed',
             status === 'denied' ? 'policy_denied' : 'tool_failed'

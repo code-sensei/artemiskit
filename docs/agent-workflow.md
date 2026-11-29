@@ -181,8 +181,9 @@ policy:
 ```
 
 An optional `environment.tool_errors: stop | return` (default `stop`) chooses whether a failed or
-invalid tool result ends the run or goes back to the model as its tool message; see
-[tool errors](workflow-execution.md#tool-errors).
+invalid tool result ends the run or goes back to the model as its tool message. With `return`,
+`environment.max_tool_errors` caps the errors returned; the next one stops the run as
+`max_tool_errors`. See [tool errors](workflow-execution.md#tool-errors).
 
 Commands, network tools and external effects remain unsupported. Milestone 0.6.3 accepts
 explicit bounded fault declarations after original argument and policy validation; see

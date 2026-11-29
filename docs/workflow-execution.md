@@ -93,6 +93,67 @@ record it. A run in `return` mode records `configuration.toolErrors: "return"`. 
 don't carry the key, and a completed record that contains returned errors but no marker fails
 validation. Strict and recoverable runs can't be mistaken for each other.
 
+### Capping returned tool errors
+
+In `return` mode, only the run's other budgets bound how many errors go back to the model. Set
+`environment.max_tool_errors` (0–1000, valid only with `tool_errors: return`) to cap them, in the
+style of τ²-bench's error limit:
+
+```yaml
+environment:
+  type: simulated
+  tool_errors: return
+  max_tool_errors: 10
+```
+
+Up to 10 errors go back to the model. The 11th isn't returned: the run stops with
+`execution: budget_exceeded` and `reason: max_tool_errors`. A cap of 0 stops on the first error,
+with that reason rather than `tool_failed`. Capped records carry `configuration.maxToolErrors` and
+`budgets.toolErrors`: the errors returned, plus the one that stopped the run. The count survives
+checkpoint pause and resume. The experiment executor reports the stop as `policy_failed`
+(`workflow_budget_exceeded`), like the other declared budgets. Without the setting, nothing
+changes: no new keys, and the same hash and reasons as before.
+
+## Provider response metadata
+
+Set `evidence.response_metadata: true` to keep provider metadata for every target model request:
+
+```yaml
+evidence:
+  trace: summary
+  artifacts: checksums
+  redact: true
+  response_metadata: true
+```
+
+Each request gets an entry in `record.responseMetadata.requests`, in order (`model-1`,
+`model-2`, …). An entry has:
+
+- `outcome`: `completed` or `failed`.
+- `reported`: whether the target reported provider metadata. It's `false` when the target can't
+  read metadata, or when no response arrived (a connection timeout, for example).
+- `model`: the provider-returned model, as a SHA-256 plus a display value. The display is left
+  out when the model looks credential-shaped.
+- `id`: the response ID, when the provider sent one.
+- `headers`: allowlisted response headers only. These are request, correlation and trace IDs
+  (`x-request-id`, `request-id`, `x-goog-request-id`, `cf-ray`), `openai-processing-ms`,
+  `openai-version`, model-version headers, `x-ratelimit-*` and `anthropic-ratelimit-*` counts,
+  `retry-after` and `server-timing`.
+
+Authorization, cookie, `set-cookie`, API-key, organisation, project and session headers are never
+kept. Values, IDs and models are credential-redacted and capped at 128 characters. Entries stop at
+128 KiB, and later requests are counted in `omittedRequests`. `record.responseModels` lists every
+distinct returned model, in first-seen order, omitted entries included. Compare it with
+`configuration.model` to spot a provider serving a different model than the one requested.
+
+A failed request can still carry headers: for a 429, the OpenAI-compatible adapter records the
+error response's request ID and rate-limit headers. Through `createModelClientTarget`, an adapter
+supplies metadata when `GenerateOptions.responseMetadata` is set, by returning
+`GenerateResult.responseMetadata`; the OpenAI-compatible adapter does this. The setting is part
+of the configuration hash only when present. Opted-in records carry
+`configuration.evidence.responseMetadata: true`, and `readWorkflowRecord` checks that the entries
+cover every model request. Without it, requests and records are unchanged.
+
 ## Preflight and validation
 
 Offline scenario validation parses the contract without loading referenced fixtures, creating an

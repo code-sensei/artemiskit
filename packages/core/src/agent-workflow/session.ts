@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import Ajv from 'ajv';
 import { z } from 'zod';
+import { type ResponseMetadata, sanitizeResponseMetadata } from '../adapters/response-metadata';
 import type { TokenUsage } from '../adapters/types';
 import { type ErrorCause, describeErrorCause, normalizeErrorCause } from '../utils/error-cause';
 import {
@@ -42,6 +43,12 @@ import {
   workflowDigest,
   workflowInitialExecutionState,
 } from './recovery';
+import {
+  type WorkflowResponseMetadataEvidence,
+  type WorkflowResponseModel,
+  appendWorkflowResponse,
+  emptyWorkflowResponseEvidence,
+} from './response-evidence';
 import { createDockerWorkflowEnvironment } from './sandbox';
 import {
   type AgentWorkflow,
@@ -135,11 +142,13 @@ export interface AgentWorkflowExecutionRecord {
     toolErrors?: 'return';
     /** The workflow's `environment.max_tool_errors`; present only when it is set. */
     maxToolErrors?: number;
-    /** Present only when the workflow opts into transcript or error-cause evidence. */
+    /** Present only when the workflow opts into transcript, error-cause or response evidence. */
     evidence?: {
       trace: 'summary' | 'transcript';
       transcriptMaxBytes?: number;
       errorCauses: boolean;
+      /** Present only with `evidence.response_metadata: true`. */
+      responseMetadata?: true;
     };
   };
   taskVerification: WorkflowOutcomeAssessment['status'];
@@ -189,6 +198,10 @@ export interface AgentWorkflowExecutionRecord {
   errorCause?: ErrorCause;
   /** Ordered, capped, credential-redacted conversation; only with `evidence.trace: transcript`. */
   transcript?: WorkflowTranscriptEvidence;
+  /** Per-request provider metadata; only with `evidence.response_metadata: true`. */
+  responseMetadata?: WorkflowResponseMetadataEvidence;
+  /** Distinct provider-returned models, first-seen order; only with `response_metadata`. */
+  responseModels?: WorkflowResponseModel[];
 }
 export interface AgentWorkflowRecord extends AgentWorkflowExecutionRecord {
   schemaVersion: '2' | '3';
@@ -328,6 +341,20 @@ const failureSchema = z
     cause: z.unknown().optional(),
   })
   .strict();
+/**
+ * With `evidence.response_metadata` only: turns may carry any metadata object, re-sanitised by
+ * `sanitizeResponseMetadata`. Default runs keep the strict schemas above, so an unrequested field
+ * is still an invalid response, as before.
+ */
+const responseMetadataField = z
+  .custom<ResponseMetadata>((value) => typeof value === 'object' && value !== null)
+  .optional();
+const completedWithMetadataSchema = completedSchema
+  .extend({ responseMetadata: responseMetadataField })
+  .strict();
+const failureWithMetadataSchema = failureSchema
+  .extend({ responseMetadata: responseMetadataField })
+  .strict();
 const capabilitySchema = z
   .object({
     status: z.literal('available'),
@@ -448,6 +475,7 @@ export function createAgentWorkflowSession(
   const target = options.target;
   const returnToolErrors = workflow?.environment.tool_errors === 'return';
   const maxToolErrors = workflow?.environment.max_tool_errors;
+  const recordResponses = workflow?.evidence.response_metadata === true;
   const preflightRequested = options.preflight === true;
   const retained: AgentWorkflowEvent[] = [];
   const listeners = new Set<() => void>();
@@ -515,7 +543,9 @@ export function createAgentWorkflowSession(
               ? { toolErrors: 'return' as const }
               : {}),
             ...(maxToolErrors !== undefined ? { maxToolErrors } : {}),
-            ...(workflow.evidence.trace === 'transcript' || workflow.evidence.error_causes === true
+            ...(workflow.evidence.trace === 'transcript' ||
+            workflow.evidence.error_causes === true ||
+            recordResponses
               ? {
                   evidence: {
                     trace: workflow.evidence.trace,
@@ -527,6 +557,7 @@ export function createAgentWorkflowSession(
                         }
                       : {}),
                     errorCauses: workflow.evidence.error_causes === true,
+                    ...(recordResponses ? { responseMetadata: true as const } : {}),
                   },
                 }
               : {}),
@@ -571,6 +602,8 @@ export function createAgentWorkflowSession(
   let phase: AgentWorkflowEvent['phase'] = 'execution';
   let measuredRequests = 0;
   let targetErrorCause: ErrorCause | undefined;
+  let responseEvidence = emptyWorkflowResponseEvidence();
+  let responseModels: WorkflowResponseModel[] = [];
   const ids = new Set<string>();
   const emit = (event: Omit<AgentWorkflowEvent, 'sequence' | 'elapsedMs' | 'phase'>) => {
     const value = {
@@ -754,6 +787,7 @@ export function createAgentWorkflowSession(
           budgets: record.budgets,
           events: retained,
           droppedEvents: record.droppedEvents,
+          ...(recordResponses ? { responseMetadata: responseEvidence, responseModels } : {}),
         },
       });
       await checkpointStore.write(payload);
@@ -830,6 +864,7 @@ export function createAgentWorkflowSession(
         timeoutMs: Math.max(1, budget.timeout_ms - (Date.now() - started)),
         maxToolCalls: 100,
       },
+      ...(recordResponses ? { responseMetadata: true as const } : {}),
     };
     if (
       !safeBoundary(request) ||
@@ -844,6 +879,8 @@ export function createAgentWorkflowSession(
     active();
     let response: unknown;
     let modelCompleted = false;
+    let returnedModel: string | undefined;
+    let reportedMetadata: unknown;
     const requestStarted = Date.now();
     try {
       try {
@@ -864,8 +901,11 @@ export function createAgentWorkflowSession(
         record.usage.missingRequests++;
         throw new Stop('invalid', 'invalid_response');
       }
-      const failure = failureSchema.safeParse(response);
+      const failure = (recordResponses ? failureWithMetadataSchema : failureSchema).safeParse(
+        response
+      );
       if (failure.success) {
+        reportedMetadata = 'responseMetadata' in failure.data && failure.data.responseMetadata;
         if (
           failure.data.tokens &&
           failure.data.tokens.total ===
@@ -922,7 +962,9 @@ export function createAgentWorkflowSession(
             : undefined
         );
       }
-      const parsed = completedSchema.safeParse(response);
+      const parsed = (recordResponses ? completedWithMetadataSchema : completedSchema).safeParse(
+        response
+      );
       if (
         !parsed.success ||
         parsed.data.tokens.total !== parsed.data.tokens.prompt + parsed.data.tokens.completion
@@ -931,6 +973,8 @@ export function createAgentWorkflowSession(
         throw new Stop('invalid', 'invalid_response');
       }
       const value = parsed.data;
+      returnedModel = value.model;
+      reportedMetadata = 'responseMetadata' in value && value.responseMetadata;
       const measured =
         value.usageAvailable !== false && (value.usageAvailable === true || value.tokens.total > 0);
       if (measured) {
@@ -965,7 +1009,21 @@ export function createAgentWorkflowSession(
       return value;
     } finally {
       if (!modelCompleted) emit({ type: 'model_completed', operationId, status: 'failed' });
+      if (recordResponses) recordResponse(operationId, returnedModel, reportedMetadata);
     }
+  }
+  /** One response-metadata entry per model request; `returnedModel` marks a completed turn. */
+  function recordResponse(operationId: string, returnedModel?: string, reported?: unknown) {
+    const metadata = sanitizeResponseMetadata(reported);
+    const model = metadata?.model ?? returnedModel;
+    appendWorkflowResponse(responseEvidence, responseModels, {
+      operationId,
+      outcome: returnedModel === undefined ? 'failed' : 'completed',
+      reported: metadata !== undefined,
+      ...(model !== undefined ? { model: identity(model) } : {}),
+      ...(metadata?.id !== undefined ? { id: metadata.id } : {}),
+      headers: metadata?.headers ?? {},
+    });
   }
   function originalArguments(
     call: NonNullable<AgentTurnRequest['messages'][number]['tool_calls']>[number],
@@ -1361,6 +1419,10 @@ export function createAgentWorkflowSession(
         Object.assign(record.budgets, restored.ledger.budgets);
         retained.push(...restored.ledger.events);
         record.droppedEvents = restored.ledger.droppedEvents;
+        if (restored.ledger.responseMetadata)
+          responseEvidence = structuredClone(restored.ledger.responseMetadata);
+        if (restored.ledger.responseModels)
+          responseModels = structuredClone(restored.ledger.responseModels);
         eventSequence = restored.eventSequence;
         Object.assign(recovery, restored.recovery);
         const nextAttempt = randomUUID();
@@ -1736,6 +1798,10 @@ export function createAgentWorkflowSession(
           transcript,
           workflow.evidence.transcript_max_bytes ?? WORKFLOW_TRANSCRIPT_DEFAULT_MAX_BYTES
         );
+      if (recordResponses) {
+        record.responseMetadata = structuredClone(responseEvidence);
+        record.responseModels = structuredClone(responseModels);
+      }
       options.signal?.removeEventListener('abort', abort);
       finished = true;
       sessionState = 'completed';

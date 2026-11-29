@@ -343,6 +343,12 @@ const definition = z
          * existing error strings and reasons never change.
          */
         error_causes: z.boolean().optional(),
+        /**
+         * Record, per target model request, the provider-returned model, the response ID and
+         * allowlisted non-secret response headers (request IDs, processing time, rate-limit
+         * counts), plus the distinct returned models (`responseModels`). Omitted means off.
+         */
+        response_metadata: z.boolean().optional(),
         artifacts: z.literal('checksums'),
         redact: z.literal(true),
       })

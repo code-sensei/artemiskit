@@ -10,6 +10,11 @@ import {
   validWorkflowRecovery,
   validWorkflowStateChangeChain,
 } from './recovery';
+import {
+  WorkflowResponseMetadataEvidenceSchema,
+  WorkflowResponseModelsSchema,
+  validWorkflowResponseEvidence,
+} from './response-evidence';
 import { WORKFLOW_MAX_TOOL_ERRORS_LIMIT, WorkflowPolicySchema, isWorkflowJson } from './schema';
 import { WorkflowTranscriptEvidenceSchema } from './transcript-evidence';
 
@@ -258,6 +263,7 @@ export const workflowExecutionRecordSchema = z.object({
           trace: z.enum(['summary', 'transcript']),
           transcriptMaxBytes: WorkflowTranscriptEvidenceSchema.shape.limitBytes.optional(),
           errorCauses: z.boolean(),
+          responseMetadata: z.literal(true).optional(),
         })
         .strict()
         .optional(),
@@ -317,6 +323,8 @@ export const workflowExecutionRecordSchema = z.object({
   droppedEvents: count,
   errorCause: ErrorCauseSchema.optional(),
   transcript: WorkflowTranscriptEvidenceSchema.optional(),
+  responseMetadata: WorkflowResponseMetadataEvidenceSchema.optional(),
+  responseModels: WorkflowResponseModelsSchema.optional(),
 });
 const schema = z.discriminatedUnion('schemaVersion', [
   workflowExecutionRecordSchema
@@ -374,11 +382,25 @@ function validIdentity(value: z.infer<typeof identity>): boolean {
 
 /**
  * Opt-in evidence must match its configuration marker: a transcript exactly when the workflow
- * asked for one, within its cap; an error cause exactly on `target_error` records that asked.
+ * asked for one, within its cap; an error cause exactly on `target_error` records that asked;
+ * response metadata covering every model request exactly when asked for.
  */
 function validOptInEvidence(record: z.infer<typeof workflowExecutionRecordSchema>): boolean {
   const marker = record.configuration?.evidence;
-  if (marker && marker.trace === 'summary' && !marker.errorCauses) return false;
+  if (marker && marker.trace === 'summary' && !marker.errorCauses && !marker.responseMetadata)
+    return false;
+  const responses = marker?.responseMetadata === true;
+  if (
+    responses !== (record.responseMetadata !== undefined) ||
+    responses !== (record.responseModels !== undefined) ||
+    (record.responseMetadata &&
+      !validWorkflowResponseEvidence(
+        record.responseMetadata,
+        record.responseModels ?? [],
+        record.budgets.modelRequests
+      ))
+  )
+    return false;
   if ((marker?.trace === 'transcript') !== (marker?.transcriptMaxBytes !== undefined)) return false;
   const transcript = record.transcript;
   if ((marker?.trace === 'transcript') !== (transcript !== undefined)) return false;

@@ -10,7 +10,7 @@ import type {
   ModelCapabilities,
   ModelClient,
 } from '@artemiskit/core';
-import { isLoopbackEndpoint } from '@artemiskit/core';
+import { isLoopbackEndpoint, sanitizeResponseMetadata } from '@artemiskit/core';
 import { nanoid } from 'nanoid';
 import OpenAI from 'openai';
 import type { ReasoningEffort } from 'openai/resources/shared';
@@ -83,7 +83,7 @@ export class OpenAIAdapter implements ModelClient {
 
     const tokenParams = this.tokenLimitParams(model, options.maxTokens);
 
-    const response = await this.client.chat.completions.create(
+    const request = this.client.chat.completions.create(
       {
         model,
         messages,
@@ -102,6 +102,11 @@ export class OpenAIAdapter implements ModelClient {
         ...(options.maxRetries !== undefined ? { maxRetries: options.maxRetries } : {}),
       }
     );
+    // Opt-in only: `withResponse()` exposes the HTTP response for its headers. The request sent is
+    // the same either way; the default path stays a plain await.
+    const { data: response, response: http } = options.responseMetadata
+      ? await request.withResponse()
+      : { data: await request, response: undefined };
 
     const latencyMs = Date.now() - startTime;
     const choice = response.choices[0];
@@ -134,6 +139,15 @@ export class OpenAIAdapter implements ModelClient {
         };
       }),
       raw: response,
+      ...(options.responseMetadata
+        ? {
+            responseMetadata: sanitizeResponseMetadata({
+              model: response.model,
+              id: response.id,
+              headers: http?.headers,
+            }),
+          }
+        : {}),
     };
   }
 

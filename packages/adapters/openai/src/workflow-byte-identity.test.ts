@@ -66,7 +66,7 @@ async function withFetch<T>(
   const original = globalThis.fetch;
   const requests: { method: string; url: string; body: string }[] = [];
   let index = 0;
-  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  globalThis.fetch = (async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
     requests.push({
       method: init?.method ?? 'GET',
       url: String(input),

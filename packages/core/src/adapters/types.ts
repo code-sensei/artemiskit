@@ -1,6 +1,7 @@
 /**
  * Core types and interfaces for model adapters
  */
+import type { ResponseMetadata } from './response-metadata';
 
 /**
  * Chat message format compatible with OpenAI/Anthropic
@@ -58,6 +59,11 @@ export interface GenerateOptions {
   responseFormat?: { type: 'text' | 'json_object' };
   metadata?: Record<string, unknown>;
   providerOptions?: { ling?: LingRequestOptions };
+  /**
+   * Opt-in: also return `GenerateResult.responseMetadata` (the provider's `model` and response
+   * `id`, and allowlisted non-secret headers). Adapters that cannot read it ignore the flag.
+   */
+  responseMetadata?: boolean;
 }
 
 export interface LingRequestOptions {
@@ -107,6 +113,8 @@ export interface GenerateResult {
   };
   toolCalls?: ToolCall[];
   raw?: unknown;
+  /** Present only when the request set `responseMetadata: true` and the adapter supports it. */
+  responseMetadata?: ResponseMetadata;
 }
 
 /**

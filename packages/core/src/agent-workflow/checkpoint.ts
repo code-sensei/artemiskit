@@ -14,6 +14,7 @@ import {
   workflowDigest,
   workflowInitialExecutionState,
 } from './recovery';
+import { validWorkflowResponseEvidence } from './response-evidence';
 import { type AgentWorkflow, isWorkflowJson } from './schema';
 import type { AgentWorkflowEvent } from './session';
 import { executeSimulatedTool } from './simulated-tools';
@@ -39,6 +40,8 @@ export const checkpointLedgerSchema = workflowExecutionRecordSchema
     budgets: true,
     events: true,
     droppedEvents: true,
+    responseMetadata: true,
+    responseModels: true,
   })
   .strict();
 const schema = z
@@ -202,6 +205,14 @@ export function restoreWorkflowCheckpoint(
     b.actions > limit.max_actions ||
     b.modelRequests > (limit.max_model_requests ?? limit.max_actions) ||
     b.toolCalls > (limit.max_tool_calls ?? limit.max_actions) ||
+    (workflow.evidence.response_metadata === true) !== (p.ledger.responseMetadata !== undefined) ||
+    (p.ledger.responseMetadata !== undefined) !== (p.ledger.responseModels !== undefined) ||
+    (p.ledger.responseMetadata &&
+      !validWorkflowResponseEvidence(
+        p.ledger.responseMetadata,
+        p.ledger.responseModels ?? [],
+        b.modelRequests
+      )) ||
     (workflow.environment.max_tool_errors === undefined
       ? b.toolErrors !== undefined
       : b.toolErrors === undefined ||

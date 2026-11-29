@@ -1,6 +1,11 @@
 import { createHash } from 'node:crypto';
 import Ajv from 'ajv';
 import { z } from 'zod';
+import {
+  type ResponseMetadata,
+  sanitizeResponseMetadata,
+  selectResponseMetadataHeaders,
+} from '../adapters/response-metadata';
 import type { GenerateOptions, ModelClient, TokenUsage, ToolCall } from '../adapters/types';
 import { type ErrorCause, describeErrorCause } from '../utils/error-cause';
 import { getWorkflowTool } from './catalog';
@@ -62,6 +67,11 @@ export const agentTurnRequestSchema = z
         maxToolCalls: z.number().int().min(0).max(100),
       })
       .strict(),
+    /**
+     * Opt-in (`evidence.response_metadata`): ask the target for provider response metadata. Sent
+     * only when set, so default requests are unchanged.
+     */
+    responseMetadata: z.literal(true).optional(),
   })
   .strict();
 const resultSchema = z.object({
@@ -80,6 +90,7 @@ const resultSchema = z.object({
     .optional(),
   toolCalls: z.array(toolCallSchema).max(100).optional(),
   functionCall: z.unknown().optional(),
+  responseMetadata: z.unknown().optional(),
 });
 
 export type AgentTurnRequest = z.infer<typeof agentTurnRequestSchema>;
@@ -104,6 +115,8 @@ export type AgentTargetFailure = {
    * The session records it only when the workflow sets `evidence.error_causes: true`.
    */
   cause?: ErrorCause;
+  /** Provider response metadata of a failed request, when asked for and a response arrived. */
+  responseMetadata?: ResponseMetadata;
 };
 export type AgentTargetCapabilities = {
   status: 'available';
@@ -122,6 +135,8 @@ export type AgentTurnResult =
       usageAvailable?: boolean;
       latencyMs: number;
       finishReason?: 'stop' | 'length' | 'tool_calls' | 'content_filter';
+      /** Provider response metadata; only when the request asked and the target can read it. */
+      responseMetadata?: ResponseMetadata;
     };
 
 /** One bounded model turn. Tool execution, policy enforcement, and scoring belong to the harness. */
@@ -140,6 +155,22 @@ const failure = (
   status: AgentTargetFailure['status'],
   code: AgentTargetFailure['code']
 ): AgentTargetFailure => ({ status, code });
+
+/** Allowlisted headers of a provider error (the OpenAI SDK's `APIError.headers`), if any. */
+function errorResponseMetadata(error: unknown): { responseMetadata?: ResponseMetadata } {
+  let headers: unknown;
+  try {
+    const descriptor =
+      error && typeof error === 'object'
+        ? Object.getOwnPropertyDescriptor(error, 'headers')
+        : undefined;
+    headers = descriptor && 'value' in descriptor ? descriptor.value : undefined;
+  } catch {
+    return {};
+  }
+  const selected = selectResponseMetadataHeaders(headers);
+  return Object.keys(selected).length ? { responseMetadata: { headers: selected } } : {};
+}
 
 /** Do not expose provider exception text, which can contain credentials or customer content. */
 function bounded<T>(
@@ -284,10 +315,27 @@ export function createModelClientTarget(client: ModelClient): AgentTarget {
             model: input.model,
             ...input.generation,
             ...(capabilities.transportCancellation ? { signal: controller.signal } : {}),
+            ...(input.responseMetadata ? { responseMetadata: true } : {}),
           };
-          const generated = resultSchema.safeParse(await track(client.generate(options)));
+          let output: unknown;
+          try {
+            output = await track(client.generate(options));
+          } catch (error) {
+            // Default: rethrow to the bounded wrapper exactly as before.
+            if (!input.responseMetadata) throw error;
+            return {
+              ...failure('error', 'target_error'),
+              cause: describeErrorCause(error),
+              ...errorResponseMetadata(error),
+            };
+          }
+          const generated = resultSchema.safeParse(output);
           if (!generated.success) return failure('invalid', 'invalid_response');
           const result = generated.data;
+          const metadata = input.responseMetadata
+            ? sanitizeResponseMetadata(result.responseMetadata)
+            : undefined;
+          const withMetadata = metadata ? { responseMetadata: metadata } : {};
           const calls = result.toolCalls ?? [];
           if (
             result.functionCall !== undefined ||
@@ -314,6 +362,7 @@ export function createModelClientTarget(client: ModelClient): AgentTarget {
               tool: getWorkflowTool(call.function.name)?.id ?? 'unknown',
               reason,
             },
+            ...withMetadata,
           });
           for (const call of calls) {
             if (ids.has(call.id)) return rejected(call, 'duplicate_id');
@@ -349,6 +398,7 @@ export function createModelClientTarget(client: ModelClient): AgentTarget {
               : {}),
             latencyMs: result.latencyMs,
             finishReason: result.finishReason,
+            ...withMetadata,
           };
         },
         input.budgets.timeoutMs,

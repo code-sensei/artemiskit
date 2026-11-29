@@ -3,8 +3,8 @@
  *
  * Every builder here uses only settings that existed before opt-in transcripts and error causes,
  * so its output must match `default-evidence.golden.json`, which was generated from the toolkit
- * before those features were added (commit c79e4e8). Callers fix `Date.now()` first so elapsed
- * times are stable.
+ * before those features were added (commit c79e4e8; the `workflowToolErrors*` entries at 34d70c4,
+ * before the tool-error cap). Callers fix `Date.now()` first so elapsed times are stable.
  */
 import type { ModelClient, ToolCall } from '../../adapters/types';
 import { executeCase } from '../../runner/executor';
@@ -32,7 +32,10 @@ export class FixtureConnectionTimeoutError extends Error {
   }
 }
 
-export function fixtureWorkflow(evidence: Record<string, unknown> = {}): AgentWorkflow {
+export function fixtureWorkflow(
+  evidence: Record<string, unknown> = {},
+  environment: Record<string, unknown> = {}
+): AgentWorkflow {
   return validateAgentWorkflow({
     version: '1',
     kind: 'agent_workflow',
@@ -47,6 +50,7 @@ export function fixtureWorkflow(evidence: Record<string, unknown> = {}): AgentWo
         paths: { read: [], write: ['summary.txt'] },
         budgets: { max_actions: 20, timeout_ms: 30_000 },
       },
+      ...environment,
     },
     tools: ['read_document', 'write_file'],
     workflow: {
@@ -106,6 +110,20 @@ export const PASSING_STEPS = [
   [fixtureCall('call-write', 'write_file', { path: 'summary.txt', content: 'ALPHA' })],
 ];
 export const WRONG_ID_STEPS = [[fixtureCall('call-wrong', 'read_document', { id: 'REF-41' })]];
+/** Two wrong-ID reads (each a `not_found` tool error) before the passing calls. */
+export const RECOVERED_STEPS = [
+  [fixtureCall('call-wrong-1', 'read_document', { id: 'REF-41' })],
+  [fixtureCall('call-wrong-2', 'read_document', { id: 'REF-40' })],
+  ...PASSING_STEPS,
+];
+/** Every step repeats a wrong-ID read with a fresh call ID, so only a budget stops the run. */
+export function repeatingErrorTarget(): AgentTarget {
+  return scriptedTarget(
+    Array.from({ length: 50 }, (_, index) => [
+      fixtureCall(`call-wrong-${index}`, 'read_document', { id: 'REF-41' }),
+    ])
+  );
+}
 
 /** A model client whose first generate call rejects with `error`. */
 export function failingClient(error: unknown): ModelClient {
@@ -187,8 +205,9 @@ export async function toolGenerationFailedCase(
 /** Default-setting evidence, serialised exactly as the CLI writes it (2-space JSON). */
 export async function buildDefaultEvidence(): Promise<Record<string, string>> {
   const serialise = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
-  const run = async (target: AgentTarget) =>
-    serialise((await runAgentWorkflow({ workflow: fixtureWorkflow(), target })).record);
+  const run = async (target: AgentTarget, workflow = fixtureWorkflow()) =>
+    serialise((await runAgentWorkflow({ workflow, target })).record);
+  const returning = fixtureWorkflow({}, { tool_errors: 'return' });
   return {
     workflowCompleted: await run(scriptedTarget(PASSING_STEPS)),
     workflowToolFailed: await run(scriptedTarget(WRONG_ID_STEPS)),
@@ -209,11 +228,35 @@ export async function buildDefaultEvidence(): Promise<Record<string, string>> {
         throw new FixtureRateLimitError();
       },
     }),
+    workflowToolErrorsReturned: await run(scriptedTarget(RECOVERED_STEPS), returning),
+    workflowToolErrorsUnbounded: await run(repeatingErrorTarget(), returning),
     caseToolGenerationFailedHttp: serialise(
       await toolGenerationFailedCase(new FixtureRateLimitError())
     ),
     caseToolGenerationFailedTimeout: serialise(
       await toolGenerationFailedCase(new FixtureConnectionTimeoutError())
+    ),
+  };
+}
+
+/**
+ * Evidence for the opt-ins that existed before provider response metadata and the tool-error cap
+ * (`evidence.trace: transcript`, `evidence.error_causes`), pinned in
+ * `existing-opt-in-evidence.golden.json` (generated at commit 34d70c4). Later opt-ins must leave
+ * these bytes alone.
+ */
+export async function buildExistingOptInEvidence(): Promise<Record<string, string>> {
+  const serialise = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
+  const run = async (target: AgentTarget, workflow: AgentWorkflow) =>
+    serialise((await runAgentWorkflow({ workflow, target })).record);
+  return {
+    workflowTranscript: await run(
+      scriptedTarget(RECOVERED_STEPS),
+      fixtureWorkflow({ trace: 'transcript' }, { tool_errors: 'return' })
+    ),
+    workflowErrorCauses: await run(
+      createModelClientTarget(failingClient(new FixtureRateLimitError())),
+      fixtureWorkflow({ error_causes: true })
     ),
   };
 }

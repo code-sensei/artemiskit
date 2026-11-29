@@ -1,16 +1,25 @@
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildDefaultEvidence } from './evidence-fixtures/default-evidence';
+import {
+  buildDefaultEvidence,
+  buildExistingOptInEvidence,
+} from './evidence-fixtures/default-evidence';
 
 /**
  * The golden file was generated at commit c79e4e8, before opt-in transcripts and error causes
- * existed. With default settings, workflow records and tool-loop case results must still be
+ * existed; the `workflowToolErrors*` entries were added at 34d70c4, before the tool-error cap.
+ * With default settings, workflow records and tool-loop case results must still be
  * byte-identical, including every error string, code and reason a downstream regex may match.
  */
-const golden = JSON.parse(
-  readFileSync(join(import.meta.dir, 'evidence-fixtures/default-evidence.golden.json'), 'utf8')
-) as Record<string, string>;
+const readGolden = (name: string) =>
+  JSON.parse(readFileSync(join(import.meta.dir, 'evidence-fixtures', name), 'utf8')) as Record<
+    string,
+    string
+  >;
+const golden = readGolden('default-evidence.golden.json');
+/** Generated at 34d70c4, before provider response metadata and the tool-error cap existed. */
+const existingOptInGolden = readGolden('existing-opt-in-evidence.golden.json');
 
 beforeEach(() => setSystemTime(new Date('2026-11-29T00:00:00.000Z')));
 afterEach(() => setSystemTime());
@@ -27,7 +36,18 @@ describe('default evidence byte identity', () => {
       const value = JSON.parse(bytes);
       expect(value).not.toHaveProperty('errorCause');
       expect(value).not.toHaveProperty('transcript');
+      expect(value).not.toHaveProperty('responseMetadata');
+      expect(value).not.toHaveProperty('responseModels');
       expect(value.configuration ?? {}).not.toHaveProperty('evidence');
+      expect(value.configuration ?? {}).not.toHaveProperty('maxToolErrors');
+      expect(value.budgets ?? {}).not.toHaveProperty('toolErrors');
     }
+  });
+
+  test('earlier opt-ins (transcript, error causes) keep their pre-existing bytes', async () => {
+    const current = await buildExistingOptInEvidence();
+    expect(Object.keys(current).sort()).toEqual(Object.keys(existingOptInGolden).sort());
+    for (const [name, bytes] of Object.entries(existingOptInGolden))
+      expect(current[name]).toBe(bytes);
   });
 });

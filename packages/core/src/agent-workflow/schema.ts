@@ -3,6 +3,10 @@ import { z } from 'zod';
 import { WORKFLOW_TOOL_IDS, getWorkflowTool } from './catalog';
 import { WorkflowFaultsSchema, WorkflowRetrySchema } from './faults';
 import { type WorkflowJson, forbiddenWorkflowKeys as forbiddenKeys, isWorkflowJson } from './json';
+import {
+  WORKFLOW_TRANSCRIPT_MAX_MAX_BYTES,
+  WORKFLOW_TRANSCRIPT_MIN_MAX_BYTES,
+} from './transcript-evidence';
 export { type WorkflowJson, isWorkflowJson } from './json';
 
 export function isWorkflowRelativePath(value: string): boolean {
@@ -312,7 +316,24 @@ const definition = z
       .strict(),
     evidence: z
       .object({
-        trace: z.literal('summary'),
+        /**
+         * `summary` (default) keeps tool names, operation IDs and hashed call IDs only.
+         * `transcript` also keeps assistant text, tool call arguments and tool results in the
+         * record, capped by `transcript_max_bytes` (default 65536) and credential-redacted.
+         */
+        trace: z.enum(['summary', 'transcript']),
+        transcript_max_bytes: z
+          .number()
+          .int()
+          .min(WORKFLOW_TRANSCRIPT_MIN_MAX_BYTES)
+          .max(WORKFLOW_TRANSCRIPT_MAX_MAX_BYTES)
+          .optional(),
+        /**
+         * Record a sanitised `errorCause` (class, code, HTTP status, short redacted message,
+         * whether a response arrived, request time) on `target_error` records. Omitted means off;
+         * existing error strings and reasons never change.
+         */
+        error_causes: z.boolean().optional(),
         artifacts: z.literal('checksums'),
         redact: z.literal(true),
       })
@@ -334,6 +355,15 @@ const definition = z
           message: `Missing ${tool.authority.access} permission for ${resource}`,
         });
     }
+    if (
+      workflow.evidence.transcript_max_bytes !== undefined &&
+      workflow.evidence.trace !== 'transcript'
+    )
+      ctx.addIssue({
+        code: 'custom',
+        path: ['evidence', 'transcript_max_bytes'],
+        message: 'transcript_max_bytes requires trace: transcript',
+      });
     for (const [index, fault] of (workflow.faults ?? []).entries()) {
       if (!workflow.tools.includes(fault.tool))
         ctx.addIssue({

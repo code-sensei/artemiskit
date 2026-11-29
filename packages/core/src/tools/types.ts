@@ -15,6 +15,8 @@ export interface ToolLoopPolicy {
   timeoutMs: number;
   maxToolResultBytes: number;
   rejectDuplicateCalls: boolean;
+  /** Record a sanitised `errorCause` when a tool-loop generation fails (opt-in). */
+  errorCauses?: boolean;
 }
 
 export const DEFAULT_TOOL_LOOP_POLICY: ToolLoopPolicy = {

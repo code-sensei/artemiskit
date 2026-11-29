@@ -233,6 +233,68 @@ describe('native workflow CLI boundary', () => {
       }
     }
   });
+  test('opt-in transcript and error-cause evidence reach the saved record without credentials', async () => {
+    const f = await fixture((body) =>
+      body.messages.some((message) => message.role === 'tool')
+        ? Response.json(
+            {
+              error: {
+                message:
+                  'Rate limit reached for org-AbCdEfGh12345678 using sk-proj-ABCDEFGHIJKLMNOP',
+                type: 'requests',
+                code: 'rate_limit_exceeded',
+              },
+            },
+            { status: 429 }
+          )
+        : completion('', {
+            name: 'write_file',
+            arguments: { path: 'result.txt', content: 'PRIVATE-OUTPUT' },
+          })
+    );
+    f.workflow.evidence = { ...f.workflow.evidence, trace: 'transcript', error_causes: true };
+    await f.saveWorkflow(f.workflow);
+    const result = await f.run('run', 'workflow.yaml', '--output', 'record.json');
+    expect(result.exit).toBe(7);
+    const saved = await readFile(join(f.directory, 'record.json'), 'utf8');
+    const record = JSON.parse(saved);
+    expect(record.reason).toBe('target_error');
+    expect(record.errorCause).toMatchObject({
+      class: 'RateLimitError',
+      code: 'rate_limit_exceeded',
+      httpStatus: 429,
+      responseReceived: true,
+    });
+    expect(record.errorCause.message).toContain('429 Rate limit reached');
+    const call = record.transcript.messages.find(
+      (message: { toolCalls?: unknown[] }) => message.toolCalls
+    );
+    expect(call.toolCalls[0]).toMatchObject({
+      name: 'write_file',
+      arguments: JSON.stringify({ path: 'result.txt', content: 'PRIVATE-OUTPUT' }),
+    });
+    for (const secret of ['dummy-local-key', 'dummy-local-env-key', 'sk-proj', 'AbCdEfGh12345678'])
+      expect(saved + result.stdout + result.stderr).not.toContain(secret);
+  });
+  test('an SDK request timeout is recorded with no status and no response', async () => {
+    // The provider never answers; the adapter's own request timeout fires first.
+    const f = await fixture(() => new Promise<Response>(() => {}));
+    const path = join(f.directory, 'config.yaml');
+    const config = parse(await readFile(path, 'utf8'));
+    config.providers.openai.timeout = 300;
+    await writeFile(path, stringify(config));
+    f.workflow.evidence = { ...f.workflow.evidence, error_causes: true };
+    await f.saveWorkflow(f.workflow);
+    const result = await f.run('run', 'workflow.yaml');
+    const record = JSON.parse(result.stdout);
+    expect(record.reason).toBe('target_error');
+    expect(record.errorCause).toMatchObject({
+      class: 'APIConnectionTimeoutError',
+      message: 'Request timed out.',
+      responseReceived: false,
+    });
+    expect(record.errorCause).not.toHaveProperty('httpStatus');
+  });
   test('policy path denial and malformed original arguments have distinct exit codes', async () => {
     for (const malformed of [false, true]) {
       const f = await fixture(() =>

@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import Ajv from 'ajv';
 import { z } from 'zod';
 import type { TokenUsage } from '../adapters/types';
+import { type ErrorCause, describeErrorCause, normalizeErrorCause } from '../utils/error-cause';
 import {
   type WorkflowOutcomeAssessment,
   assessWorkflowOutcome,
@@ -51,6 +52,11 @@ import {
 import { type WorkflowJudgeOptions, isValidWorkflowJudgeOptions } from './semantic';
 import type { AgentTarget, AgentTurnRequest, AgentTurnResult } from './target';
 import { agentTurnRequestSchema, validWorkflowTranscript } from './target';
+import {
+  WORKFLOW_TRANSCRIPT_DEFAULT_MAX_BYTES,
+  type WorkflowTranscriptEvidence,
+  buildWorkflowTranscriptEvidence,
+} from './transcript-evidence';
 
 export type AgentWorkflowExecution =
   | 'completed'
@@ -126,6 +132,12 @@ export interface AgentWorkflowExecutionRecord {
     limits: AgentWorkflow['environment']['policy']['budgets'];
     /** Present only when failed/invalid tool results are returned to the model (opt-in). */
     toolErrors?: 'return';
+    /** Present only when the workflow opts into transcript or error-cause evidence. */
+    evidence?: {
+      trace: 'summary' | 'transcript';
+      transcriptMaxBytes?: number;
+      errorCauses: boolean;
+    };
   };
   taskVerification: WorkflowOutcomeAssessment['status'];
   environment: 'simulated' | 'sandbox' | 'unknown';
@@ -165,6 +177,10 @@ export interface AgentWorkflowExecutionRecord {
   };
   events: AgentWorkflowEvent[];
   droppedEvents: number;
+  /** Sanitised cause of a `target_error` stop; only with `evidence.error_causes: true`. */
+  errorCause?: ErrorCause;
+  /** Ordered, capped, credential-redacted conversation; only with `evidence.trace: transcript`. */
+  transcript?: WorkflowTranscriptEvidence;
 }
 export interface AgentWorkflowRecord extends AgentWorkflowExecutionRecord {
   schemaVersion: '2' | '3';
@@ -182,7 +198,10 @@ export interface AgentWorkflowEvidence {
   transcript: AgentTurnRequest['messages'];
 }
 export interface AgentWorkflowResult extends AgentWorkflowEvidence {
-  /** Metadata only. Safe default persistence boundary, never contains model text or fixture content. */
+  /**
+   * Metadata only by default: the safe persistence boundary. Model text, tool arguments and tool
+   * results appear only when the workflow sets `evidence.trace: transcript`.
+   */
   record: AgentWorkflowRecord;
   /** Sensitive working data; persist only with an explicit application policy. */
   state: WorkflowState | null;
@@ -297,6 +316,8 @@ const failureSchema = z
       'timeout',
       'aborted',
     ]),
+    /** Re-validated and re-sanitised by `normalizeErrorCause`; never fails the parse. */
+    cause: z.unknown().optional(),
   })
   .strict();
 const capabilitySchema = z
@@ -373,7 +394,9 @@ function safeBoundary(value: unknown): boolean {
 class Stop extends Error {
   constructor(
     readonly execution: AgentWorkflowExecution,
-    readonly reason: AgentWorkflowReason
+    readonly reason: AgentWorkflowReason,
+    /** Sanitised cause, carried for `target_error` stops only. */
+    readonly errorCause?: ErrorCause
   ) {
     super(reason);
   }
@@ -482,6 +505,21 @@ export function createAgentWorkflowSession(
             ...(workflow.environment.tool_errors === 'return'
               ? { toolErrors: 'return' as const }
               : {}),
+            ...(workflow.evidence.trace === 'transcript' || workflow.evidence.error_causes === true
+              ? {
+                  evidence: {
+                    trace: workflow.evidence.trace,
+                    ...(workflow.evidence.trace === 'transcript'
+                      ? {
+                          transcriptMaxBytes:
+                            workflow.evidence.transcript_max_bytes ??
+                            WORKFLOW_TRANSCRIPT_DEFAULT_MAX_BYTES,
+                        }
+                      : {}),
+                    errorCauses: workflow.evidence.error_causes === true,
+                  },
+                }
+              : {}),
           },
         }
       : {}),
@@ -521,6 +559,7 @@ export function createAgentWorkflowSession(
   let deadlineExpired = false;
   let phase: AgentWorkflowEvent['phase'] = 'execution';
   let measuredRequests = 0;
+  let targetErrorCause: ErrorCause | undefined;
   const ids = new Set<string>();
   const emit = (event: Omit<AgentWorkflowEvent, 'sequence' | 'elapsedMs' | 'phase'>) => {
     const value = {
@@ -794,6 +833,7 @@ export function createAgentWorkflowSession(
     active();
     let response: unknown;
     let modelCompleted = false;
+    const requestStarted = Date.now();
     try {
       try {
         response = await owned(
@@ -803,7 +843,11 @@ export function createAgentWorkflowSession(
         );
       } catch (error) {
         if (error instanceof Stop) throw error;
-        throw new Stop('failed', 'target_error');
+        throw new Stop(
+          'failed',
+          'target_error',
+          describeErrorCause(error, { elapsedMs: Date.now() - requestStarted })
+        );
       }
       if (!safeBoundary(response)) {
         record.usage.missingRequests++;
@@ -849,17 +893,22 @@ export function createAgentWorkflowSession(
         }
         if (failure.data.code === 'timeout') throw new Stop('timeout', 'deadline');
         if (failure.data.code === 'aborted') throw new Stop('cancelled', 'cancelled');
+        const reason =
+          failure.data.code === 'tool_use_unsupported'
+            ? 'tool_use_unsupported'
+            : failure.data.status === 'invalid'
+              ? 'invalid_response'
+              : 'target_error';
         throw new Stop(
           failure.data.status === 'unsupported'
             ? 'unsupported'
             : failure.data.status === 'invalid'
               ? 'invalid'
               : 'failed',
-          failure.data.code === 'tool_use_unsupported'
-            ? 'tool_use_unsupported'
-            : failure.data.status === 'invalid'
-              ? 'invalid_response'
-              : 'target_error'
+          reason,
+          reason === 'target_error'
+            ? normalizeErrorCause(failure.data.cause, Date.now() - requestStarted)
+            : undefined
         );
       }
       const parsed = completedSchema.safeParse(response);
@@ -1475,9 +1524,10 @@ export function createAgentWorkflowSession(
               )
             : error instanceof Stop
               ? error
-              : new Stop('failed', 'target_error');
+              : new Stop('failed', 'target_error', describeErrorCause(error));
       record.execution = stop.execution;
       record.reason = stop.reason;
+      targetErrorCause = stop.errorCause;
       if (options.checkpoint !== undefined && stop.reason !== 'checkpoint_paused') {
         recovery.checkpoint = 'refused';
         recovery.reason =
@@ -1662,6 +1712,14 @@ export function createAgentWorkflowSession(
         signal: evaluationController.signal,
       });
       record.taskVerification = record.outcomes.status;
+      // Opt-in evidence is attached after assessment, so outcomes never depend on it.
+      if (workflow?.evidence.error_causes === true && record.reason === 'target_error')
+        record.errorCause = targetErrorCause ?? { class: 'unknown', responseReceived: null };
+      if (workflow?.evidence.trace === 'transcript')
+        record.transcript = buildWorkflowTranscriptEvidence(
+          transcript,
+          workflow.evidence.transcript_max_bytes ?? WORKFLOW_TRANSCRIPT_DEFAULT_MAX_BYTES
+        );
       options.signal?.removeEventListener('abort', abort);
       finished = true;
       sessionState = 'completed';

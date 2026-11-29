@@ -140,11 +140,16 @@ describe('ModelClient agent target', () => {
       const target = createModelClientTarget(
         client({
           [method]: async () => {
-            throw new Error('secret provider credential');
+            throw new Error('provider failed: Authorization: Bearer sk-live-SECRETSECRETSECRET');
           },
         })
       );
-      expect(await target.turn(request)).toEqual({ status: 'error', code: 'target_error' });
+      // Status and code are unchanged; the only addition is a sanitised cause.
+      expect(await target.turn(request)).toEqual({
+        status: 'error',
+        code: 'target_error',
+        cause: { class: 'Error', message: 'provider failed: [REDACTED]', responseReceived: null },
+      });
     }
   });
   test.each([

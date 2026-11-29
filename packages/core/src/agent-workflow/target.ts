@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import Ajv from 'ajv';
 import { z } from 'zod';
 import type { GenerateOptions, ModelClient, TokenUsage, ToolCall } from '../adapters/types';
+import { type ErrorCause, describeErrorCause } from '../utils/error-cause';
 import { getWorkflowTool } from './catalog';
 
 const identifier = z.string().min(1).max(256);
@@ -98,6 +99,11 @@ export type AgentTargetFailure = {
     | 'target_error'
     | 'timeout'
     | 'aborted';
+  /**
+   * Sanitised cause of a `target_error` (see `describeErrorCause`). Never raw provider text.
+   * The session records it only when the workflow sets `evidence.error_causes: true`.
+   */
+  cause?: ErrorCause;
 };
 export type AgentTargetCapabilities = {
   status: 'available';
@@ -156,7 +162,9 @@ function bounded<T>(
     signal?.addEventListener('abort', abort, { once: true });
     Promise.resolve()
       .then<T | AgentTargetFailure>(() => (signal?.aborted ? failure('error', 'aborted') : run()))
-      .then(finish, () => finish(failure('error', 'target_error')));
+      .then(finish, (error) =>
+        finish({ ...failure('error', 'target_error'), cause: describeErrorCause(error) })
+      );
   });
 }
 

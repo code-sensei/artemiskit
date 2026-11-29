@@ -103,11 +103,12 @@ const INFRASTRUCTURE_REASONS: Partial<Record<AgentWorkflowReason, string>> = {
   cancelled: 'workflow_cancelled',
 };
 
-/** The workflow's own declared action, request, tool-call and token limits. */
+/** The workflow's own declared action, request, tool-call, tool-error and token limits. */
 const WORKFLOW_BUDGET_REASONS = new Set<AgentWorkflowReason>([
   'max_actions',
   'max_model_requests',
   'max_tool_calls',
+  'max_tool_errors',
   'max_tokens',
 ]);
 

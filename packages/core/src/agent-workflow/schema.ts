@@ -38,6 +38,9 @@ const statePath = z
   );
 const permission = z.enum(['read', 'write']);
 
+/** Largest accepted `environment.max_tool_errors`. */
+export const WORKFLOW_MAX_TOOL_ERRORS_LIMIT = 1000;
+
 /** `target.generation.temperature` value that sends no temperature (the provider default). */
 export const PROVIDER_DEFAULT_TEMPERATURE = 'provider_default';
 
@@ -280,6 +283,12 @@ const definition = z
          * Policy denials always stop. Omitted, not defaulted, so existing workflow hashes hold.
          */
         tool_errors: z.enum(['stop', 'return']).optional(),
+        /**
+         * With `tool_errors: return` only: the most tool errors a run may return to the model. The
+         * next one stops the run as `max_tool_errors` (`budget_exceeded`) instead of being
+         * returned. Omitted: returned errors are bounded only by the run's other budgets.
+         */
+        max_tool_errors: z.number().int().min(0).max(WORKFLOW_MAX_TOOL_ERRORS_LIMIT).optional(),
       })
       .strict(),
     tools: z.array(z.enum(WORKFLOW_TOOL_IDS)).min(1).max(WORKFLOW_TOOL_IDS.length),
@@ -355,6 +364,15 @@ const definition = z
           message: `Missing ${tool.authority.access} permission for ${resource}`,
         });
     }
+    if (
+      workflow.environment.max_tool_errors !== undefined &&
+      workflow.environment.tool_errors !== 'return'
+    )
+      ctx.addIssue({
+        code: 'custom',
+        path: ['environment', 'max_tool_errors'],
+        message: 'max_tool_errors requires tool_errors: return',
+      });
     if (
       workflow.evidence.transcript_max_bytes !== undefined &&
       workflow.evidence.trace !== 'transcript'

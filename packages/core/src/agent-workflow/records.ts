@@ -10,7 +10,7 @@ import {
   validWorkflowRecovery,
   validWorkflowStateChangeChain,
 } from './recovery';
-import { WorkflowPolicySchema, isWorkflowJson } from './schema';
+import { WORKFLOW_MAX_TOOL_ERRORS_LIMIT, WorkflowPolicySchema, isWorkflowJson } from './schema';
 import { WorkflowTranscriptEvidenceSchema } from './transcript-evidence';
 
 const count = z.number().int().nonnegative().safe();
@@ -225,6 +225,7 @@ export const workflowExecutionRecordSchema = z.object({
     'max_actions',
     'max_model_requests',
     'max_tool_calls',
+    'max_tool_errors',
     'max_tokens',
     'usage_unavailable',
     'transcript_limit',
@@ -251,6 +252,7 @@ export const workflowExecutionRecordSchema = z.object({
         .strict(),
       limits: WorkflowPolicySchema.shape.budgets,
       toolErrors: z.literal('return').optional(),
+      maxToolErrors: z.number().int().min(0).max(WORKFLOW_MAX_TOOL_ERRORS_LIMIT).optional(),
       evidence: z
         .object({
           trace: z.enum(['summary', 'transcript']),
@@ -290,6 +292,7 @@ export const workflowExecutionRecordSchema = z.object({
       transportAttempts: z.literal('unavailable'),
       tokenOvershoot: count,
       elapsedMs: count,
+      toolErrors: count.optional(),
     })
     .strict(),
   cleanup: z
@@ -393,6 +396,30 @@ function validOptInEvidence(record: z.infer<typeof workflowExecutionRecordSchema
   );
 }
 
+/**
+ * A tool-error count exactly when the workflow set `max_tool_errors` (which needs
+ * `tool_errors: return`), never above the cap except by the one error that stopped the run.
+ */
+function validToolErrorCap(record: z.infer<typeof workflowExecutionRecordSchema>): boolean {
+  const cap = record.configuration?.maxToolErrors;
+  const observed = record.budgets.toolErrors;
+  if (record.reason === 'max_tool_errors')
+    return (
+      cap !== undefined &&
+      observed === cap + 1 &&
+      record.execution === 'budget_exceeded' &&
+      record.configuration?.toolErrors === 'return' &&
+      observed <= record.budgets.toolCalls
+    );
+  if (cap === undefined) return observed === undefined;
+  return (
+    record.configuration?.toolErrors === 'return' &&
+    observed !== undefined &&
+    observed <= cap &&
+    observed <= record.budgets.toolCalls
+  );
+}
+
 /** Read bounded saved evidence without recreating environments or making model calls. */
 export function readWorkflowRecord(input: unknown): SavedWorkflowRecord {
   try {
@@ -429,7 +456,7 @@ export function readWorkflowRecord(input: unknown): SavedWorkflowRecord {
       record.capability.observedModelHash !== record.capability.observedModel.sha256
     )
       throw new Error();
-    if (!validOptInEvidence(record)) throw new Error();
+    if (!validOptInEvidence(record) || !validToolErrorCap(record)) throw new Error();
     let previous = 0;
     for (const entry of record.events) {
       if (entry.sequence <= previous || (!record.droppedEvents && entry.sequence !== previous + 1))

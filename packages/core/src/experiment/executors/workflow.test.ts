@@ -86,6 +86,10 @@ const SOURCES: Record<string, string> = {
     'temperature: provider_default'
   ),
   'workflows/tight.yaml': workflowSource({ maxModelRequests: 2 }),
+  'workflows/tool-error-cap.yaml': workflowSource().replace(
+    '  type: simulated\n',
+    '  type: simulated\n  tool_errors: return\n  max_tool_errors: 1\n'
+  ),
   'workflows/short-deadline.yaml': workflowSource({ timeoutMs: 200 }),
   'workflows/semantic.yaml': workflowSource({ extra: SEMANTIC_EXTRA }),
   'workflows/env.yaml': workflowSource({ turn: 'Summarise. ${AKIT_WORKFLOW_EXECUTOR_SECRET}' }),
@@ -316,6 +320,19 @@ describe('createWorkflowExperimentExecutor status mapping', () => {
       status: 'policy_failed',
       error_code: 'workflow_budget_exceeded',
     });
+    expect(client.calls).toBe(2);
+  });
+
+  test("exceeding the workflow's own tool-error cap is policy_failed", async () => {
+    const { result, client } = await run(
+      [{ call: 'read_document', args: { id: 'missing' } }],
+      'workflows/tool-error-cap.yaml'
+    );
+    expect(result).toMatchObject({
+      status: 'policy_failed',
+      error_code: 'workflow_budget_exceeded',
+    });
+    // The first not_found goes back to the model; the second exceeds the cap of one.
     expect(client.calls).toBe(2);
   });
 

@@ -202,6 +202,11 @@ export function restoreWorkflowCheckpoint(
     b.actions > limit.max_actions ||
     b.modelRequests > (limit.max_model_requests ?? limit.max_actions) ||
     b.toolCalls > (limit.max_tool_calls ?? limit.max_actions) ||
+    (workflow.environment.max_tool_errors === undefined
+      ? b.toolErrors !== undefined
+      : b.toolErrors === undefined ||
+        b.toolErrors > workflow.environment.max_tool_errors ||
+        b.toolErrors > b.toolCalls) ||
     b.elapsedMs !== p.lastObservedAt - p.startedAt ||
     b.tokenOvershoot !== 0 ||
     u.reported.total !== u.reported.prompt + u.reported.completion ||

@@ -85,6 +85,7 @@ export type AgentWorkflowReason =
   | 'max_actions'
   | 'max_model_requests'
   | 'max_tool_calls'
+  | 'max_tool_errors'
   | 'max_tokens'
   | 'usage_unavailable'
   | 'transcript_limit'
@@ -132,6 +133,8 @@ export interface AgentWorkflowExecutionRecord {
     limits: AgentWorkflow['environment']['policy']['budgets'];
     /** Present only when failed/invalid tool results are returned to the model (opt-in). */
     toolErrors?: 'return';
+    /** The workflow's `environment.max_tool_errors`; present only when it is set. */
+    maxToolErrors?: number;
     /** Present only when the workflow opts into transcript or error-cause evidence. */
     evidence?: {
       trace: 'summary' | 'transcript';
@@ -163,6 +166,11 @@ export interface AgentWorkflowExecutionRecord {
     transportAttempts: 'unavailable';
     tokenOvershoot: number;
     elapsedMs: number;
+    /**
+     * Tool errors the run produced under `tool_errors: return`: those returned to the model plus
+     * the one that stopped it as `max_tool_errors`. Present only when `max_tool_errors` is set.
+     */
+    toolErrors?: number;
   };
   cleanup: {
     status: 'completed' | 'unresolved';
@@ -439,6 +447,7 @@ export function createAgentWorkflowSession(
   }
   const target = options.target;
   const returnToolErrors = workflow?.environment.tool_errors === 'return';
+  const maxToolErrors = workflow?.environment.max_tool_errors;
   const preflightRequested = options.preflight === true;
   const retained: AgentWorkflowEvent[] = [];
   const listeners = new Set<() => void>();
@@ -505,6 +514,7 @@ export function createAgentWorkflowSession(
             ...(workflow.environment.tool_errors === 'return'
               ? { toolErrors: 'return' as const }
               : {}),
+            ...(maxToolErrors !== undefined ? { maxToolErrors } : {}),
             ...(workflow.evidence.trace === 'transcript' || workflow.evidence.error_causes === true
               ? {
                   evidence: {
@@ -545,6 +555,7 @@ export function createAgentWorkflowSession(
       transportAttempts: 'unavailable',
       tokenOvershoot: 0,
       elapsedMs: 0,
+      ...(maxToolErrors !== undefined ? { toolErrors: 0 } : {}),
     },
     cleanup: { status: 'completed', artifacts: 'discarded', pendingOperations: 0 },
     artifacts: { state: 'unavailable' },
@@ -1233,6 +1244,11 @@ export function createAgentWorkflowSession(
           // still stop, and a failure after an injected-fault retry stops so retry evidence stays
           // complete (every retry chain ends in a completed attempt or a stop).
           if (returnToolErrors && status !== 'denied' && attempt === 1) {
+            if (maxToolErrors !== undefined) {
+              record.budgets.toolErrors = (record.budgets.toolErrors ?? 0) + 1;
+              if (record.budgets.toolErrors > maxToolErrors)
+                throw new Stop('budget_exceeded', 'max_tool_errors');
+            }
             active();
             return;
           }

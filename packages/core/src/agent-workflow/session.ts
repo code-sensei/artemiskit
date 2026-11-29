@@ -42,7 +42,12 @@ import {
   workflowInitialExecutionState,
 } from './recovery';
 import { createDockerWorkflowEnvironment } from './sandbox';
-import { type AgentWorkflow, AgentWorkflowSchema, isWorkflowJson } from './schema';
+import {
+  type AgentWorkflow,
+  AgentWorkflowSchema,
+  PROVIDER_DEFAULT_TEMPERATURE,
+  isWorkflowJson,
+} from './schema';
 import { type WorkflowJudgeOptions, isValidWorkflowJudgeOptions } from './semantic';
 import type { AgentTarget, AgentTurnRequest, AgentTurnResult } from './target';
 import { agentTurnRequestSchema, validWorkflowTranscript } from './target';
@@ -113,8 +118,11 @@ export interface AgentWorkflowExecutionRecord {
     sha256: string;
     provider: { sha256: string; display?: string };
     model: { sha256: string; display?: string };
-    /** Settings sent with every target model request; host-bound fields only when bound. */
-    generation: { maxTokens: number; temperature: number } & AgentWorkflowGeneration;
+    /**
+     * Settings sent with every target model request; host-bound fields only when bound.
+     * `temperature: null`: none was sent, so the provider's default applied (opt-in).
+     */
+    generation: { maxTokens: number; temperature: number | null } & AgentWorkflowGeneration;
     limits: AgentWorkflow['environment']['policy']['budgets'];
     /** Present only when failed/invalid tool results are returned to the model (opt-in). */
     toolErrors?: 'return';
@@ -222,6 +230,11 @@ function identity(value: string) {
       ? { display: value }
       : {}),
   };
+}
+/** The temperature sent with each target request: 0 when omitted, `null` (none) on opt-out. */
+function workflowTemperature(workflow: AgentWorkflow): number | null {
+  const declared = workflow.target.generation?.temperature;
+  return declared === PROVIDER_DEFAULT_TEMPERATURE ? null : (declared ?? 0);
 }
 const zeroUsage = (): TokenUsage => ({ prompt: 0, completion: 0, total: 0 });
 const usageSchema = z
@@ -462,7 +475,7 @@ export function createAgentWorkflowSession(
             model: identity(workflow.target.model),
             generation: {
               maxTokens: workflow.target.generation?.max_tokens ?? 1024,
-              temperature: workflow.target.generation?.temperature ?? 0,
+              temperature: workflowTemperature(workflow),
               ...boundGeneration,
             },
             limits: structuredClone(workflow.environment.policy.budgets),
@@ -753,13 +766,14 @@ export function createAgentWorkflowSession(
       budget.max_tokens === undefined
         ? 1_000_000
         : Math.max(1, budget.max_tokens - record.usage.reported.total);
+    const temperature = workflowTemperature(workflow);
     const request: AgentTurnRequest = {
       messages: structuredClone(messages),
       tools: structuredClone(tools),
       model: workflow.target.model,
       generation: {
         maxTokens: Math.min(workflow.target.generation?.max_tokens ?? 1024, remainingTokens),
-        temperature: workflow.target.generation?.temperature ?? 0,
+        ...(temperature === null ? {} : { temperature }),
         ...workflowRequestGeneration(boundGeneration),
       },
       budgets: {

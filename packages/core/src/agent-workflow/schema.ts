@@ -34,6 +34,9 @@ const statePath = z
   );
 const permission = z.enum(['read', 'write']);
 
+/** `target.generation.temperature` value that sends no temperature (the provider default). */
+export const PROVIDER_DEFAULT_TEMPERATURE = 'provider_default';
+
 export const WorkflowPolicySchema = z
   .object({
     network: z.literal('denied'),
@@ -251,7 +254,13 @@ const definition = z
         generation: z
           .object({
             max_tokens: z.number().int().min(1).max(1_000_000).optional(),
-            temperature: z.number().min(0).max(2).optional(),
+            /**
+             * Sent with every target model request. Omitted: 0. `provider_default`: no
+             * temperature is sent, so the provider's own default applies (recorded as `null`).
+             */
+            temperature: z
+              .union([z.number().min(0).max(2), z.literal(PROVIDER_DEFAULT_TEMPERATURE)])
+              .optional(),
           })
           .strict()
           .optional(),

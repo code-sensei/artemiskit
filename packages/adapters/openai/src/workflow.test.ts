@@ -431,3 +431,52 @@ describe('openai-compatible totals that include hidden reasoning', () => {
     expect(result.record.reason).toBe('invalid_response');
   });
 });
+
+for (const provider of ['openai', 'ling'] as const)
+  describe(`${provider} workflow temperature over HTTP`, () => {
+    async function bodies(temperature?: 'provider_default' | number) {
+      const sent: Record<string, unknown>[] = [];
+      const host = await server((body, res) => {
+        sent.push(body);
+        json(
+          res,
+          sent.length === 1
+            ? response({ name: 'read_file', args: '{"path":"allowed.txt"}' })
+            : response()
+        );
+      });
+      try {
+        const declared = workflow(provider);
+        const measured =
+          temperature === undefined
+            ? declared
+            : validateAgentWorkflow({
+                ...declared,
+                target: { ...declared.target, generation: { temperature } },
+              });
+        const config = { provider, apiKey: 'fixture-only', baseUrl: host.url, timeout: 2000 };
+        const adapter = provider === 'openai' ? new OpenAIAdapter(config) : new LingAdapter(config);
+        const result = await runAgentWorkflow({
+          workflow: measured,
+          target: createModelClientTarget(adapter),
+        });
+        expect(result.record.execution).toBe('completed');
+        expect(sent).toHaveLength(2);
+        return { sent, generation: result.record.configuration?.generation };
+      } finally {
+        await host.close();
+      }
+    }
+
+    test('default workflows still send temperature 0 on every request', async () => {
+      const { sent, generation } = await bodies();
+      for (const body of sent) expect(body.temperature).toBe(0);
+      expect(generation).toEqual({ maxTokens: 1024, temperature: 0 });
+    });
+
+    test('provider_default sends no temperature field on any request', async () => {
+      const { sent, generation } = await bodies('provider_default');
+      for (const body of sent) expect(Object.keys(body)).not.toContain('temperature');
+      expect(generation).toEqual({ maxTokens: 1024, temperature: null });
+    });
+  });

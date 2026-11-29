@@ -407,7 +407,7 @@ export function createWorkflowReport(input: unknown): WorkflowReport {
           '/configuration/generation',
           r.configuration.generation,
           'Generation controls',
-          `max tokens ${r.configuration.generation.maxTokens}; temperature ${r.configuration.generation.temperature}`
+          `max tokens ${r.configuration.generation.maxTokens}; temperature ${r.configuration.generation.temperature ?? 'not sent (provider default)'}`
         );
         cm(
           '/configuration/limits',

@@ -2,10 +2,12 @@
  * Test case executor
  */
 
+import type { GenerateResult } from '../adapters/types';
 import type {
   CaseAttemptEvidence,
   CaseEvaluationEvidence,
   CaseEvaluationStatus,
+  CaseProviderResponse,
   CaseRedactionInfo,
   CaseResult,
 } from '../artifacts/types';
@@ -20,7 +22,7 @@ import {
   type ToolLoopSummary,
   type ToolTraceEntry,
 } from '../tools';
-import { describeErrorCause } from '../utils/error-cause';
+import { type ErrorCause, describeErrorCause } from '../utils/error-cause';
 import type { ExecutorContext } from './types';
 
 /**
@@ -109,13 +111,16 @@ export async function executeCase(
   const retryChainId = `${context.runId ?? 'untracked'}:${testCase.id}`;
   const repetitionIndex = context.repetition?.index ?? 1;
   const attemptEvidence: CaseAttemptEvidence[] = [];
+  const recordCauses = context.scenario.errorCauses === true;
 
   let lastError: Error | null = null;
+  let lastCause: ErrorCause | undefined;
 
   for (let attempt = 0; attempt <= retries; attempt++) {
     const attemptStartTime = Date.now();
+    const attemptState: AttemptState = {};
     try {
-      const result = await executeCaseAttempt(testCase, context, timeout);
+      const result = await executeCaseAttempt(testCase, context, timeout, attemptState);
       return withAttemptEvidence(result, attemptEvidence, {
         retryChainId,
         repetitionIndex,
@@ -133,8 +138,26 @@ export async function executeCase(
           includedInOutcome: true,
           latencyMs: error.caseResult.latencyMs,
           errorCode: 'tool_error',
+          ...(recordCauses && error.caseResult.errorCause
+            ? { errorCause: error.caseResult.errorCause }
+            : {}),
         });
       }
+      // Only a failure of the target request itself has a cause; a local setup or executor
+      // failure in the same attempt does not.
+      const failure = attemptState.requestFailure;
+      lastCause =
+        recordCauses && failure && failure.error === error
+          ? requestFailureCause(
+              error,
+              failure.elapsedMs,
+              mergeRedactionConfig(
+                context.scenario.redaction,
+                testCase.redaction,
+                context.redaction
+              )
+            )
+          : undefined;
       attemptEvidence.push({
         attempt_id: `${retryChainId}:${attempt + 1}`,
         retry_chain_id: retryChainId,
@@ -144,6 +167,7 @@ export async function executeCase(
         included_in_outcome: false,
         latency_ms: Date.now() - attemptStartTime,
         error_code: error instanceof TimeoutError ? 'timeout' : 'target_error',
+        ...(lastCause ? { error_cause: lastCause } : {}),
       });
       if (attempt < retries) {
         // Wait before retry with exponential backoff
@@ -175,7 +199,14 @@ export async function executeCase(
     tags: testCase.tags,
     error: lastError?.message,
     target: targetEvidence(context.client.provider, requestedModel),
+    ...(lastCause ? { errorCause: lastCause } : {}),
+    ...(context.scenario.recordResponseModel === true ? { providerResponses: [] } : {}),
   };
+}
+
+/** What an attempt reports back besides its result: whether its target request itself failed. */
+interface AttemptState {
+  requestFailure?: { error: unknown; elapsedMs: number };
 }
 
 function withAttemptEvidence(
@@ -188,6 +219,7 @@ function withAttemptEvidence(
     includedInOutcome: boolean;
     latencyMs: number;
     errorCode?: CaseAttemptEvidence['error_code'];
+    errorCause?: ErrorCause;
   }
 ): CaseResult {
   return {
@@ -204,6 +236,7 @@ function withAttemptEvidence(
         included_in_outcome: input.includedInOutcome,
         latency_ms: input.latencyMs,
         ...(input.errorCode ? { error_code: input.errorCode } : {}),
+        ...(input.errorCause ? { error_cause: input.errorCause } : {}),
       },
     ],
   };
@@ -216,7 +249,8 @@ function getTerminalStatus(result: CaseResult): CaseEvaluationStatus {
 async function executeCaseAttempt(
   testCase: TestCase,
   context: ExecutorContext,
-  timeout?: number
+  timeout: number | undefined,
+  state: AttemptState
 ): Promise<CaseResult> {
   const {
     client,
@@ -265,30 +299,50 @@ async function executeCaseAttempt(
       ...(signal ? { signal } : {}),
     });
 
-  let result = timeout ? await withTimeout(generate, timeout) : await generate();
+  const firstRequestStarted = Date.now();
+  let result: GenerateResult;
+  try {
+    result = timeout ? await withTimeout(generate, timeout) : await generate();
+  } catch (error) {
+    state.requestFailure = { error, elapsedMs: Date.now() - firstRequestStarted };
+    throw error;
+  }
   const observedModels = [result.model];
   const generationMetrics = {
     latencyMs: result.latencyMs,
     tokens: { ...result.tokens },
   };
+  const recordResponses = scenario.recordResponseModel === true;
+  const providerResponses: CaseProviderResponse[] = [];
+  if (recordResponses) providerResponses.push(providerResponse(result));
+  const returnToolErrors = policy.toolErrors === 'return';
+  let toolErrorsReturned = 0;
+  const loopError = (summary: ToolLoopSummary, code: string): ToolLoopError => {
+    const failure = createToolLoopError(
+      testCase,
+      toolTrace,
+      returnToolErrors ? { ...summary, toolErrorsReturned } : summary,
+      generationMetrics,
+      code,
+      targetEvidence(
+        client.provider,
+        testCase.model || requestedModel || scenario.model,
+        observedModels
+      )
+    );
+    if (recordResponses) failure.caseResult.providerResponses = [...providerResponses];
+    return failure;
+  };
 
   if (policy.enabled) {
     if (!tools || (!fixtures && !toolExecutor)) {
-      throw createToolLoopError(
-        testCase,
-        toolTrace,
+      throw loopError(
         {
           status: 'error',
           steps: 0,
           terminationReason: 'tool_error',
         },
-        generationMetrics,
-        'TOOL_EXECUTOR_REQUIRED',
-        targetEvidence(
-          client.provider,
-          testCase.model || requestedModel || scenario.model,
-          observedModels
-        )
+        'TOOL_EXECUTOR_REQUIRED'
       );
     }
     const executor =
@@ -306,21 +360,13 @@ async function executeCaseAttempt(
       for (const call of calls) {
         const fingerprint = `${call.function.name}:${call.function.arguments}`;
         if (policy.rejectDuplicateCalls && seenCalls.has(fingerprint)) {
-          throw createToolLoopError(
-            testCase,
-            toolTrace,
+          throw loopError(
             {
               status: 'error',
               steps: step,
               terminationReason: 'duplicate_call',
             },
-            generationMetrics,
-            'TOOL_DUPLICATE_CALL',
-            targetEvidence(
-              client.provider,
-              testCase.model || requestedModel || scenario.model,
-              observedModels
-            )
+            'TOOL_DUPLICATE_CALL'
           );
         }
         seenCalls.add(fingerprint);
@@ -344,9 +390,29 @@ async function executeCaseAttempt(
             });
             continue;
           }
-          throw createToolLoopError(
-            testCase,
-            toolTrace,
+          const code = execution.error?.code ?? 'TOOL_EXECUTION_FAILED';
+          if (returnToolErrors) {
+            if (policy.maxToolErrors !== undefined && toolErrorsReturned >= policy.maxToolErrors) {
+              throw loopError(
+                { status: 'error', steps: step + 1, terminationReason: 'max_tool_errors' },
+                'TOOL_LOOP_MAX_TOOL_ERRORS'
+              );
+            }
+            // Recoverable mode: the model sees the error code (as agent workflows with
+            // `tool_errors: return` do) and may correct its call within the loop's budgets.
+            toolErrorsReturned++;
+            loopPrompt.push({
+              role: 'tool',
+              name: call.function.name,
+              toolCallId: call.id,
+              content: JSON.stringify({
+                status: 'failed',
+                code: sanitizeArtifactText(code, 100),
+              }),
+            });
+            continue;
+          }
+          throw loopError(
             {
               status: 'error',
               steps: step + 1,
@@ -357,13 +423,7 @@ async function executeCaseAttempt(
                     ? 'invalid_arguments'
                     : 'tool_error',
             },
-            generationMetrics,
-            execution.error?.code ?? 'TOOL_EXECUTION_FAILED',
-            targetEvidence(
-              client.provider,
-              testCase.model || requestedModel || scenario.model,
-              observedModels
-            )
+            code
           );
         }
         const content = JSON.stringify(execution.result ?? {});
@@ -376,17 +436,9 @@ async function executeCaseAttempt(
       }
       const remainingLoopTime = policy.timeoutMs - (Date.now() - loopStartedAt);
       if (remainingLoopTime <= 0) {
-        throw createToolLoopError(
-          testCase,
-          toolTrace,
+        throw loopError(
           { status: 'error', steps: step + 1, terminationReason: 'timeout' },
-          generationMetrics,
-          'TOOL_LOOP_TIMEOUT',
-          targetEvidence(
-            client.provider,
-            testCase.model || requestedModel || scenario.model,
-            observedModels
-          )
+          'TOOL_LOOP_TIMEOUT'
         );
       }
       const requestTimeout = timeout ? Math.min(timeout, remainingLoopTime) : remainingLoopTime;
@@ -395,24 +447,16 @@ async function executeCaseAttempt(
         result = await withTimeout(generate, requestTimeout);
       } catch (error) {
         const timedOut = error instanceof TimeoutError;
-        const failure = createToolLoopError(
-          testCase,
-          toolTrace,
+        const failure = loopError(
           {
             status: 'error',
             steps: step + 1,
             terminationReason: timedOut ? 'timeout' : 'tool_error',
           },
-          generationMetrics,
-          timedOut ? 'TOOL_LOOP_TIMEOUT' : 'TOOL_GENERATION_FAILED',
-          targetEvidence(
-            client.provider,
-            testCase.model || requestedModel || scenario.model,
-            observedModels
-          )
+          timedOut ? 'TOOL_LOOP_TIMEOUT' : 'TOOL_GENERATION_FAILED'
         );
-        if (!timedOut && policy.errorCauses === true)
-          failure.caseResult.errorCause = toolGenerationCause(
+        if (!timedOut && (policy.errorCauses === true || scenario.errorCauses === true))
+          failure.caseResult.errorCause = requestFailureCause(
             error,
             Date.now() - requestStarted,
             mergeRedactionConfig(scenario.redaction, testCase.redaction, cliRedaction)
@@ -420,30 +464,24 @@ async function executeCaseAttempt(
         throw failure;
       }
       observedModels.push(result.model);
+      if (recordResponses) providerResponses.push(providerResponse(result));
       generationMetrics.latencyMs += result.latencyMs;
       generationMetrics.tokens.prompt += result.tokens.prompt;
       generationMetrics.tokens.completion += result.tokens.completion;
       generationMetrics.tokens.total += result.tokens.total;
     }
     if (result.toolCalls?.length) {
-      throw createToolLoopError(
-        testCase,
-        toolTrace,
+      throw loopError(
         {
           status: 'error',
           steps: policy.maxSteps,
           terminationReason: 'max_steps',
         },
-        generationMetrics,
-        'TOOL_LOOP_MAX_STEPS',
-        targetEvidence(
-          client.provider,
-          testCase.model || requestedModel || scenario.model,
-          observedModels
-        )
+        'TOOL_LOOP_MAX_STEPS'
       );
     }
     toolLoop = { status: 'completed', steps: toolTrace.length, terminationReason: 'completed' };
+    if (returnToolErrors) toolLoop.toolErrorsReturned = toolErrorsReturned;
   }
 
   // Evaluate response
@@ -566,7 +604,16 @@ async function executeCaseAttempt(
     ),
     toolTrace: toolTrace.length ? toolTrace : undefined,
     toolLoop,
+    ...(recordResponses ? { providerResponses } : {}),
   };
+}
+
+/** The bounded identity of one target response, for `recordResponseModel`. */
+function providerResponse(result: { id?: unknown; model?: unknown }): CaseProviderResponse {
+  const id = typeof result.id === 'string' && result.id ? result.id.slice(0, 200) : undefined;
+  const model =
+    typeof result.model === 'string' && result.model ? result.model.slice(0, 200) : undefined;
+  return { ...(id ? { id } : {}), ...(model ? { model } : {}) };
 }
 
 function targetEvidence(
@@ -590,8 +637,8 @@ function targetEvidence(
   };
 }
 
-/** Sanitised cause of a failed tool-loop request; run redaction also applies when enabled. */
-function toolGenerationCause(
+/** Sanitised cause of a failed target request; run redaction also applies when enabled. */
+function requestFailureCause(
   error: unknown,
   elapsedMs: number,
   redaction: RedactionConfig

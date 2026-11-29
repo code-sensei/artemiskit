@@ -254,6 +254,17 @@ export const ScenarioSchema = z.object({
   variables: VariablesSchema.optional(),
   /** Scenario-level redaction configuration */
   redaction: RedactionConfigSchema,
+  /**
+   * Opt-in: every failed target model request records a sanitised `errorCause`, including a
+   * case's first request (`Failed after N attempts: …`) and each failed retry attempt. Covers
+   * `setup.toolLoop.errorCauses` too. No default, so parsed scenarios without it are unchanged.
+   */
+  errorCauses: z.boolean().optional(),
+  /**
+   * Opt-in: each case records the `model` and response `id` the provider returned for every
+   * target response (`providerResponses`). No default.
+   */
+  recordResponseModel: z.boolean().optional(),
   setup: z
     .object({
       systemPrompt: z.string().optional(),
@@ -272,8 +283,18 @@ export const ScenarioSchema = z.object({
           // Opt-in: record a sanitised `errorCause` on TOOL_GENERATION_FAILED cases. No default,
           // so parsed scenarios without it are unchanged.
           errorCauses: z.boolean().optional(),
+          // Opt-in recoverable mode: `return` sends an unknown-tool, invalid-argument, unmatched
+          // fixture or oversized-result error to the model as `{"status":"failed","code":...}` and
+          // continues; `stop` (or omitted) ends the case as before. No defaults, so parsed
+          // scenarios without them are unchanged.
+          toolErrors: z.enum(['stop', 'return']).optional(),
+          maxToolErrors: z.number().int().min(0).max(100).optional(),
         })
         .strict()
+        .refine((loop) => loop.maxToolErrors === undefined || loop.toolErrors === 'return', {
+          message: 'maxToolErrors requires toolErrors: return',
+          path: ['maxToolErrors'],
+        })
         .optional(),
     })
     .optional(),

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
+import { ErrorCauseSchema } from '../utils/error-cause';
 import { validWorkflowFaultEvidence } from './fault-evidence';
 import { AgentWorkflowGenerationSchema } from './generation';
 import { decideWorkflowOutcome, validWorkflowAssertionCounts } from './outcome-status';
@@ -10,6 +11,7 @@ import {
   validWorkflowStateChangeChain,
 } from './recovery';
 import { WorkflowPolicySchema, isWorkflowJson } from './schema';
+import { WorkflowTranscriptEvidenceSchema } from './transcript-evidence';
 
 const count = z.number().int().nonnegative().safe();
 const digest = z.string().regex(/^[a-f0-9]{64}$/);
@@ -248,6 +250,14 @@ export const workflowExecutionRecordSchema = z.object({
         .strict(),
       limits: WorkflowPolicySchema.shape.budgets,
       toolErrors: z.literal('return').optional(),
+      evidence: z
+        .object({
+          trace: z.enum(['summary', 'transcript']),
+          transcriptMaxBytes: WorkflowTranscriptEvidenceSchema.shape.limitBytes.optional(),
+          errorCauses: z.boolean(),
+        })
+        .strict()
+        .optional(),
     })
     .strict()
     .optional(),
@@ -301,6 +311,8 @@ export const workflowExecutionRecordSchema = z.object({
     .strict(),
   events: z.array(event).max(256),
   droppedEvents: count,
+  errorCause: ErrorCauseSchema.optional(),
+  transcript: WorkflowTranscriptEvidenceSchema.optional(),
 });
 const schema = z.discriminatedUnion('schemaVersion', [
   workflowExecutionRecordSchema
@@ -356,6 +368,30 @@ function validIdentity(value: z.infer<typeof identity>): boolean {
   );
 }
 
+/**
+ * Opt-in evidence must match its configuration marker: a transcript exactly when the workflow
+ * asked for one, within its cap; an error cause exactly on `target_error` records that asked.
+ */
+function validOptInEvidence(record: z.infer<typeof workflowExecutionRecordSchema>): boolean {
+  const marker = record.configuration?.evidence;
+  if (marker && marker.trace === 'summary' && !marker.errorCauses) return false;
+  if ((marker?.trace === 'transcript') !== (marker?.transcriptMaxBytes !== undefined)) return false;
+  const transcript = record.transcript;
+  if ((marker?.trace === 'transcript') !== (transcript !== undefined)) return false;
+  if (
+    transcript &&
+    (transcript.limitBytes !== marker?.transcriptMaxBytes ||
+      transcript.bytes > transcript.limitBytes ||
+      (transcript.omittedMessages > 0 && !transcript.truncated) ||
+      (transcript.messages.some((message) => message.truncated) && !transcript.truncated))
+  )
+    return false;
+  return (
+    (marker?.errorCauses === true && record.reason === 'target_error') ===
+    (record.errorCause !== undefined)
+  );
+}
+
 /** Read bounded saved evidence without recreating environments or making model calls. */
 export function readWorkflowRecord(input: unknown): SavedWorkflowRecord {
   try {
@@ -392,6 +428,7 @@ export function readWorkflowRecord(input: unknown): SavedWorkflowRecord {
       record.capability.observedModelHash !== record.capability.observedModel.sha256
     )
       throw new Error();
+    if (!validOptInEvidence(record)) throw new Error();
     let previous = 0;
     for (const entry of record.events) {
       if (entry.sequence <= previous || (!record.droppedEvents && entry.sequence !== previous + 1))

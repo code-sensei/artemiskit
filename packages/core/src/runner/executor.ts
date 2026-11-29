@@ -20,6 +20,7 @@ import {
   type ToolLoopSummary,
   type ToolTraceEntry,
 } from '../tools';
+import { describeErrorCause } from '../utils/error-cause';
 import type { ExecutorContext } from './types';
 
 /**
@@ -389,11 +390,12 @@ async function executeCaseAttempt(
         );
       }
       const requestTimeout = timeout ? Math.min(timeout, remainingLoopTime) : remainingLoopTime;
+      const requestStarted = Date.now();
       try {
         result = await withTimeout(generate, requestTimeout);
       } catch (error) {
         const timedOut = error instanceof TimeoutError;
-        throw createToolLoopError(
+        const failure = createToolLoopError(
           testCase,
           toolTrace,
           {
@@ -409,6 +411,13 @@ async function executeCaseAttempt(
             observedModels
           )
         );
+        if (!timedOut && policy.errorCauses === true)
+          failure.caseResult.errorCause = toolGenerationCause(
+            error,
+            Date.now() - requestStarted,
+            mergeRedactionConfig(scenario.redaction, testCase.redaction, cliRedaction)
+          );
+        throw failure;
       }
       observedModels.push(result.model);
       generationMetrics.latencyMs += result.latencyMs;
@@ -579,6 +588,17 @@ function targetEvidence(
     ...(requestedModel ? { requested_model: sanitizeArtifactText(requestedModel, 200) } : {}),
     ...(observed.length ? { observed_models: observed } : {}),
   };
+}
+
+/** Sanitised cause of a failed tool-loop request; run redaction also applies when enabled. */
+function toolGenerationCause(
+  error: unknown,
+  elapsedMs: number,
+  redaction: RedactionConfig
+): NonNullable<CaseResult['errorCause']> {
+  const cause = describeErrorCause(error, { elapsedMs });
+  if (!redaction.enabled || !cause.message) return cause;
+  return { ...cause, message: new Redactor(redaction).redact(cause.message).text };
 }
 
 function createToolLoopError(

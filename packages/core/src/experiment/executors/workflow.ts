@@ -59,7 +59,10 @@ import { decodeUtf8, loadTaskSource } from './task-source';
 export interface WorkflowExperimentEvidenceRecord {
   coordinate_id: string;
   attempt_number: number;
-  /** Metadata-only workflow record; it never contains model text or fixture content. */
+  /**
+   * Workflow record. Metadata only unless the workflow opts into `evidence.trace: transcript`,
+   * which adds capped, credential-redacted model text, tool arguments and tool results.
+   */
   record: AgentWorkflowRecord;
   /** SHA-256 identity of the canonical JSON of `record`; see `workflowRecordIdentity`. */
   artifact: ContentIdentity;

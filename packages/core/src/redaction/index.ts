@@ -21,3 +21,5 @@ export {
   redactWithHash,
   resolvePatterns,
 } from './redactor';
+
+export { redactCredentials } from './credentials';

@@ -269,6 +269,9 @@ export const ScenarioSchema = z.object({
           timeoutMs: z.number().int().min(1).max(3_600_000).default(60_000),
           maxToolResultBytes: z.number().int().min(1).max(1_048_576).default(32_768),
           rejectDuplicateCalls: z.boolean().default(true),
+          // Opt-in: record a sanitised `errorCause` on TOOL_GENERATION_FAILED cases. No default,
+          // so parsed scenarios without it are unchanged.
+          errorCauses: z.boolean().optional(),
         })
         .strict()
         .optional(),

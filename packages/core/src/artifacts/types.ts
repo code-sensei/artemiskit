@@ -194,6 +194,11 @@ export interface CaseResult {
   toolTrace?: import('../tools').ToolTraceEntry[];
   /** Terminal status for an enabled tool loop. */
   toolLoop?: import('../tools').ToolLoopSummary;
+  /**
+   * Sanitised cause of a failed tool-loop generation (`TOOL_GENERATION_FAILED`), including that
+   * request's elapsed time, which `latencyMs` leaves out. Only with `toolLoop.errorCauses: true`.
+   */
+  errorCause?: import('../utils/error-cause').ErrorCause;
 }
 
 /**

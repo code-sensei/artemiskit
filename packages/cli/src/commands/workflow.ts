@@ -136,13 +136,16 @@ export function workflowCommand(): Command {
       )
       .option('--config <file>', 'Trusted provider transport configuration')
       .option('--fixture-root <directory>', 'Fixture directory (default: workflow file directory)')
-      .option('--output <file>', 'Save metadata-only execution record; must not exist')
+      .option(
+        '--output <file>',
+        'Save execution record (metadata-only unless the workflow opts into evidence.trace: transcript); must not exist'
+      )
       .option(
         '--state-output <file>',
         'Explicit sensitive final-state export (0600); must not exist'
       )
       .option('--cleanup-timeout <ms>', 'Override environment cleanup wait, 1–10000 ms')
-      .option('--json', 'Print metadata-only record as JSON');
+      .option('--json', 'Print the execution record as JSON');
     if (!preflightOnly)
       command
         .option(

@@ -81,6 +81,10 @@ const SEMANTIC_EXTRA = `  semantic:
 
 const SOURCES: Record<string, string> = {
   'workflows/read.yaml': workflowSource(),
+  'workflows/provider-default.yaml': workflowSource().replace(
+    'temperature: 0',
+    'temperature: provider_default'
+  ),
   'workflows/tight.yaml': workflowSource({ maxModelRequests: 2 }),
   'workflows/short-deadline.yaml': workflowSource({ timeoutMs: 200 }),
   'workflows/semantic.yaml': workflowSource({ extra: SEMANTIC_EXTRA }),
@@ -535,6 +539,23 @@ describe('createWorkflowExperimentExecutor measured condition and evidence', () 
     const { client } = await run([READ_BRIEF, ANSWER], 'workflows/read.yaml', { target });
     expect(client.requests[0].maxTokens).toBe(128);
     expect(client.requests[0].temperature).toBe(0);
+  });
+
+  test("a workflow's provider_default sends no temperature unless the target sets one", async () => {
+    const records: WorkflowExperimentEvidenceRecord[] = [];
+    const target = { ...LOCAL_TARGET, settings: undefined };
+    const { client } = await run([READ_BRIEF, ANSWER], 'workflows/provider-default.yaml', {
+      target,
+      executor: { onEvidence: (record) => void records.push(record) },
+    });
+    for (const request of client.requests) expect(request).not.toHaveProperty('temperature');
+    expect(records[0].record.configuration?.generation).toEqual({
+      maxTokens: 128,
+      temperature: null,
+    });
+
+    const overridden = await run([READ_BRIEF, ANSWER], 'workflows/provider-default.yaml');
+    for (const request of overridden.client.requests) expect(request.temperature).toBe(0.7);
   });
 
   test('environment references are sent literally, never expanded', async () => {

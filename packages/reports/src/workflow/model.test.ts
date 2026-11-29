@@ -335,3 +335,20 @@ describe('hostile and bounded report inputs', () => {
     );
   });
 });
+
+describe('workflow report generation controls', () => {
+  const generationCell = (record: SavedWorkflowRecord) =>
+    createWorkflowReport(record)
+      .sections.flatMap((section) => section.rows)
+      .find((r) => r.cells[1] === 'Generation controls')?.cells[2];
+
+  test('shows the sent temperature, or that none was sent', async () => {
+    expect(generationCell(passed)).toMatch(/; temperature 0$/);
+    const workflow = reportWorkflow();
+    workflow.target.generation = { ...workflow.target.generation, temperature: 'provider_default' };
+    const unsent = readWorkflowRecord(
+      (await runAgentWorkflow({ workflow, target: reportTarget() })).record
+    );
+    expect(generationCell(unsent)).toMatch(/; temperature not sent \(provider default\)$/);
+  });
+});

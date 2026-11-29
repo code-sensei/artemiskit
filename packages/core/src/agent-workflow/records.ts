@@ -243,7 +243,8 @@ export const workflowExecutionRecordSchema = z.object({
       provider: identity,
       model: identity,
       generation: z
-        .object({ maxTokens: count, temperature: z.number().min(0).max(2) })
+        // `null`: no temperature was sent (the workflow opted into the provider default).
+        .object({ maxTokens: count, temperature: z.number().min(0).max(2).nullable() })
         .merge(AgentWorkflowGenerationSchema)
         .strict(),
       limits: WorkflowPolicySchema.shape.budgets,

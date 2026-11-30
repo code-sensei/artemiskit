@@ -2,6 +2,8 @@
  * Artifact types - run manifests and related structures
  */
 
+import { ErrorCauseSchema } from '../utils/error-cause';
+
 // ============================================================================
 // Redaction Types
 // ============================================================================
@@ -138,6 +140,16 @@ export interface CaseAttemptEvidence {
   latency_ms: number;
   /** Sanitized classification, never arbitrary provider error text. */
   error_code?: 'timeout' | 'target_error' | 'tool_error';
+  /** Sanitised cause of this attempt's failed target request. Only with scenario `errorCauses`. */
+  error_cause?: import('../utils/error-cause').ErrorCause;
+}
+
+/** Identity the provider returned for one target response (scenario `recordResponseModel`). */
+export interface CaseProviderResponse {
+  /** Response ID, at most 200 characters. */
+  id?: string;
+  /** Returned `model` field, at most 200 characters. */
+  model?: string;
 }
 
 /** Declared retry and repetition context for a run. */
@@ -195,10 +207,17 @@ export interface CaseResult {
   /** Terminal status for an enabled tool loop. */
   toolLoop?: import('../tools').ToolLoopSummary;
   /**
-   * Sanitised cause of a failed tool-loop generation (`TOOL_GENERATION_FAILED`), including that
-   * request's elapsed time, which `latencyMs` leaves out. Only with `toolLoop.errorCauses: true`.
+   * Sanitised cause of a failed target request, including that request's elapsed time, which
+   * `latencyMs` leaves out. With `toolLoop.errorCauses: true`, only on `TOOL_GENERATION_FAILED`;
+   * with scenario `errorCauses: true`, on every case that ends on a failed target request (for a
+   * retry chain, the last attempt's cause).
    */
   errorCause?: import('../utils/error-cause').ErrorCause;
+  /**
+   * Every target response this case's outcome attempt received, in order (empty when none
+   * arrived). Only with scenario `recordResponseModel: true`.
+   */
+  providerResponses?: CaseProviderResponse[];
 }
 
 /**
@@ -495,6 +514,24 @@ export function assertRunManifestIntegrity(manifest: unknown): asserts manifest 
     if (caseResult.attempt_evidence !== undefined) {
       assertCaseAttemptEvidence(caseResult.attempt_evidence, index);
     }
+    if (caseResult.providerResponses !== undefined) {
+      assertProviderResponses(caseResult.providerResponses, index);
+    }
+  }
+}
+
+function assertProviderResponses(responses: unknown, index: number): void {
+  if (
+    !Array.isArray(responses) ||
+    responses.length > 100 ||
+    !responses.every(
+      (entry) =>
+        isRecord(entry) &&
+        (entry.id === undefined || isBoundedNonemptyString(entry.id, 200)) &&
+        (entry.model === undefined || isBoundedNonemptyString(entry.model, 200))
+    )
+  ) {
+    throw new Error(`Invalid run manifest: case ${index} has malformed provider responses`);
   }
 }
 
@@ -534,7 +571,9 @@ function assertCaseAttemptEvidence(evidence: unknown, index: number): void {
       (attempt.error_code !== undefined &&
         attempt.error_code !== 'timeout' &&
         attempt.error_code !== 'target_error' &&
-        attempt.error_code !== 'tool_error')
+        attempt.error_code !== 'tool_error') ||
+      (attempt.error_cause !== undefined &&
+        !ErrorCauseSchema.safeParse(attempt.error_cause).success)
     ) {
       throw new Error(`Invalid run manifest: case ${index} has malformed attempt evidence`);
     }

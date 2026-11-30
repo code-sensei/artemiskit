@@ -7,7 +7,9 @@ export type ToolLoopTerminationReason =
   | 'duplicate_call'
   | 'invalid_arguments'
   | 'unknown_tool'
-  | 'tool_error';
+  | 'tool_error'
+  /** `toolErrors: return` only: more tool errors than `maxToolErrors` allows. */
+  | 'max_tool_errors';
 
 export interface ToolLoopPolicy {
   enabled: boolean;
@@ -17,6 +19,14 @@ export interface ToolLoopPolicy {
   rejectDuplicateCalls: boolean;
   /** Record a sanitised `errorCause` when a tool-loop generation fails (opt-in). */
   errorCauses?: boolean;
+  /**
+   * What a tool error that would end the loop does. `stop` (the default when omitted) ends the
+   * case with the error code; `return` sends `{"status":"failed","code":...}` to the model as the
+   * tool result and continues within the loop's budgets. Opt-in.
+   */
+  toolErrors?: 'stop' | 'return';
+  /** `toolErrors: return` only: the most tool errors returned before the case ends. */
+  maxToolErrors?: number;
 }
 
 export const DEFAULT_TOOL_LOOP_POLICY: ToolLoopPolicy = {
@@ -65,6 +75,8 @@ export interface ToolLoopSummary {
   status: 'completed' | 'error';
   steps: number;
   terminationReason: ToolLoopTerminationReason;
+  /** `toolErrors: return` only: tool errors returned to the model as structured results. */
+  toolErrorsReturned?: number;
 }
 
 export interface ToolFixture {

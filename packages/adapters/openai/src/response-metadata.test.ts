@@ -125,8 +125,10 @@ describe('OpenAI adapter response metadata (opt-in)', () => {
         'x-request-id': 'req_fixture123',
       },
     });
-    const { responseMetadata: _, ...rest } = opted;
-    expect(rest).toEqual(plain);
+    // latencyMs is measured on the real clock, so two calls can differ by a millisecond.
+    const { responseMetadata: _, latencyMs: _optedLatency, ...rest } = opted;
+    const { latencyMs: _plainLatency, ...plainRest } = plain;
+    expect(rest).toEqual(plainRest);
   });
 
   test('a response without an ID records none, though the result still gets a generated one', async () => {

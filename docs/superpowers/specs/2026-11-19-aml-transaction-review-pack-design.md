@@ -8,7 +8,7 @@ AML reviewer signs off (see the pack [README](../../../packs/aml-transaction-rev
 ([earlier design](2026-11-19-critical-workflows-pack-design.md)); its four AML tasks moved into
 this pack as `aml-01` to `aml-04` and were upgraded to the v1.0 rulebook.
 **Roadmap context:** [ROADMAP.md](../../../ROADMAP.md) 0.7.x (comparative experiments) and 0.8.1
-(reviewed workflow packs); [assurance roadmap](../../ai-assurance-roadmap.md) Milestone 4.
+(reviewed workflow packs).
 
 ## Purpose
 

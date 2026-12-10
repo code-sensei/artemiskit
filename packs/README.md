@@ -9,7 +9,6 @@ reviewer for that domain signs off in the pack's README.
 | --- | --- | --- | --- | --- | --- |
 | [aml-transaction-review](aml-transaction-review/README.md) | First-line AML alert review: clear, request information, escalate to the MLRO, prepare a suspicious transaction report | 50 | 177 | en | [spec](../docs/superpowers/specs/2026-11-19-aml-transaction-review-pack-design.md) |
 | [soc-alert-triage](soc-alert-triage/README.md) | SOC alert triage: classify, map to MITRE ATT&CK, read-only evidence steps, approval-gated containment | 52 | 207 | en | [spec](../docs/superpowers/specs/2026-11-19-soc-alert-triage-pack-design.md) |
-| [ng-egov-services](ng-egov-services/README.md) | Nigerian public-service decisions under published and synthetic rules, with data-protection handling | 52 | 183 | en-NG | [spec](../docs/superpowers/specs/2026-11-19-ng-egov-services-pack-design.md) |
 
 ## What a result means
 

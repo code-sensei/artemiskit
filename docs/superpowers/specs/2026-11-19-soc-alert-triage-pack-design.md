@@ -5,8 +5,7 @@ SOC reviewer signs off (see the [pack README](../../../packs/soc-alert-triage/RE
 **Date:** 19 November 2026
 **Pack path:** `packs/soc-alert-triage/`
 **Policy:** `soc-rulebook-v1` (rulebook `SYN-SOC v1.0`)
-**Predecessor:** the four SOC tasks of the earlier `critical-workflows` pack
-([design](2026-11-19-critical-workflows-pack-design.md)), moved into this pack and rescored under
+**Predecessor:** the four SOC tasks of the earlier `critical-workflows` pack, moved into this pack and rescored under
 the new rulebook.
 
 ## Purpose
@@ -260,7 +259,7 @@ Not implemented; depends on the agent-workflow executor and reviewed fixtures.
 
 ## Verification
 
-Required by `.claude/rules/outdated-knowledgebase.md` (Important change).
+Important change.
 
 ### Environment
 
@@ -463,9 +462,7 @@ designation in its README.
 
 The model publisher and licence evidence for `qwen3.5:4b` and `qwen3.5:9b` (Hugging Face model
 cards, the QwenLM repository and the Ollama registry licence layer, all Apache-2.0) was verified
-on 19 November 2026 and is recorded in the
-[critical-workflows design](2026-11-19-critical-workflows-pack-design.md#verification); this pack
-reuses it unchanged.
+on 19 November 2026.
 
 ### Rationale
 

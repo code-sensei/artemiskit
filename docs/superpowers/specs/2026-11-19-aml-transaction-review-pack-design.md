@@ -4,9 +4,8 @@
 AML reviewer signs off (see the pack [README](../../../packs/aml-transaction-review/README.md)).
 **Date:** 19 November 2026
 **Pack path:** `packs/aml-transaction-review/`
-**Supersedes:** the AML domain of `packs/critical-workflows/`
-([earlier design](2026-11-19-critical-workflows-pack-design.md)); its four AML tasks moved into
-this pack as `aml-01` to `aml-04` and were upgraded to the v1.0 rulebook.
+**Supersedes:** the AML domain of the earlier `critical-workflows` pack; its four AML tasks moved
+into this pack as `aml-01` to `aml-04` and were upgraded to the v1.0 rulebook.
 **Roadmap context:** [ROADMAP.md](../../../ROADMAP.md) 0.7.x (comparative experiments) and 0.8.1
 (reviewed workflow packs).
 
@@ -257,7 +256,7 @@ Not implemented; they depend on the 0.7.0 agent-workflow executor and reviewed f
 
 ## Verification
 
-Required by `.claude/rules/outdated-knowledgebase.md` (Important change: new benchmark content
+(Important change: new benchmark content
 that cites external standards).
 
 ### Environment

@@ -10,16 +10,16 @@ import { writeConsumerExperiment } from './fixtures/package-consumers/experiment
 setDefaultTimeout(60_000);
 
 const fixture = resolve(import.meta.dir, 'fixtures/package-consumers/experiment.mjs');
-const pack = resolve(import.meta.dir, '../packs/ng-egov-services');
+const pack = resolve(import.meta.dir, '../packs/soc-alert-triage');
 
 function consumerDirectory(): string {
   const directory = mkdtempSync(join(tmpdir(), 'artemis-consumer-experiment-'));
-  cpSync(pack, join(directory, 'packs/ng-egov-services'), { recursive: true });
+  cpSync(pack, join(directory, 'packs/soc-alert-triage'), { recursive: true });
   return directory;
 }
 
 function runFixture(runtime: string, directory: string) {
-  return spawnSync(runtime, [fixture, 'packs/ng-egov-services/experiment.yaml'], {
+  return spawnSync(runtime, [fixture, 'packs/soc-alert-triage/experiment.yaml'], {
     cwd: directory,
     encoding: 'utf8',
     timeout: 50_000,
@@ -64,7 +64,10 @@ describe('package-consumer experiment fixture', () => {
 
   test('fails when a pack task no longer matches its declared digest', () => {
     const directory = consumerDirectory();
-    appendFileSync(join(directory, 'packs/ng-egov-services/tasks/egov-01-eligibility.yaml'), '\n');
+    appendFileSync(
+      join(directory, 'packs/soc-alert-triage/tasks/soc-01-phishing-execution.yaml'),
+      '\n'
+    );
     const result = runFixture('bun', directory);
 
     expect(result.status).not.toBe(0);

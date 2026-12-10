@@ -10,6 +10,8 @@ save = true
 # Test configuration
 coverage = true
 coverageDir = "coverage"
+# Untracked local evaluation work has its own tests; release gates cover tracked code only
+pathIgnorePatterns = ["private-evaluations/**", "ling-evaluation/**"]
 
 [run]
 # Bun run configuration

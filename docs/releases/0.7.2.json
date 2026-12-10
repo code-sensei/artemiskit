@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "milestone": "0.7.2",
+  "tag": "v0.7.2",
+  "previous": "0.7.1",
+  "packages": [
+    {
+      "name": "@artemiskit/adapter-anthropic",
+      "version": "0.1.27"
+    },
+    {
+      "name": "@artemiskit/adapter-deepagents",
+      "version": "0.2.16"
+    },
+    {
+      "name": "@artemiskit/adapter-langchain",
+      "version": "0.2.16"
+    },
+    {
+      "name": "@artemiskit/adapter-ling",
+      "version": "0.1.15"
+    },
+    {
+      "name": "@artemiskit/adapter-openai",
+      "version": "0.2.2"
+    },
+    {
+      "name": "@artemiskit/adapter-trueforge",
+      "version": "0.1.15"
+    },
+    {
+      "name": "@artemiskit/adapter-vercel-ai",
+      "version": "0.1.27"
+    },
+    {
+      "name": "@artemiskit/cli",
+      "version": "0.7.2"
+    },
+    {
+      "name": "@artemiskit/core",
+      "version": "0.7.2"
+    },
+    {
+      "name": "@artemiskit/redteam",
+      "version": "0.3.15"
+    },
+    {
+      "name": "@artemiskit/reports",
+      "version": "0.6.2"
+    },
+    {
+      "name": "@artemiskit/sdk",
+      "version": "0.7.2"
+    }
+  ]
+}

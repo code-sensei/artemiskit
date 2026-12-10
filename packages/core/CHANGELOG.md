@@ -1,5 +1,100 @@
 # @artemiskit/core
 
+## 0.7.2
+
+### Patch Changes
+
+- e278345: Keep provider round-trip data on tool calls. Gemini's OpenAI-compatible endpoint attaches a
+  `thought_signature` (in `extra_content`) to each tool call and rejects the next turn with HTTP 400
+  if it is missing. The OpenAI adapter now preserves `extra_content` on returned tool calls, and the
+  prompt tool loop and agent-workflow engine send it back unchanged, so multi-step tool use works with
+  Gemini 3 and later models.
+- 1ac6298: Add the opt-in `providers.openai.totalIncludesHiddenReasoning` setting. Google's Gemini endpoint
+  reports `total_tokens` for thinking models that includes thinking tokens missing from
+  `completion_tokens`, so usage was unavailable and every agent workflow turn ended as
+  `invalid_response`. With the setting on, a total above prompt + completion is reported as
+  available, with the difference counted as output. Totals below the sum stay unavailable, and the
+  default is unchanged. The setting is accepted in the config file and in scenario
+  `providerConfig`, reaches both `akit run` and `akit workflow run`, and is recorded in run manifests.
+- 97fafde: Add three opt-in prompt-case (`run`) settings. Defaults are unchanged: a test compares default
+  requests and manifests byte for byte with a golden file generated before these settings existed,
+  so no `reason`, `error`, code or status string changes.
+
+  - Scenario `errorCauses: true` records the sanitised `errorCause` (`class`, `code`, `httpStatus`,
+    `message`, `responseReceived`, `elapsedMs`) for every failed target request: on a case whose
+    first request fails (`Failed after N attempts: …`, including plain non-tool cases and the case
+    timeout), on each failed retry attempt as `attempt_evidence[].error_cause`, and on
+    `TOOL_GENERATION_FAILED`. Local failures (for example a crashing tool executor) record none.
+    `setup.toolLoop.errorCauses` keeps its existing scope.
+  - `setup.toolLoop.toolErrors: return` (with optional `maxToolErrors: <n>`, 0-100) returns an
+    unknown-tool, invalid-argument, unmatched-fixture or oversized-result error to the model as
+    `{"status":"failed","code":"<code>"}` and continues within the loop's existing budgets, as agent
+    workflows do with `tool_errors: return`. Grading is unchanged. `toolLoop.toolErrorsReturned`
+    counts returned errors; going over the cap ends the case as `TOOL_LOOP_MAX_TOOL_ERRORS`
+    (`terminationReason: max_tool_errors`). Fixture `error:` results and duplicate calls behave as
+    before.
+  - Scenario `recordResponseModel: true` records `providerResponses`, the returned `model` and
+    response `id` of every target response in the case, in order.
+
+- c7ea040: Allow `setup.toolLoop.timeoutMs` up to one hour (was five minutes). Reasoning models can take
+  minutes per call, so multi-step tool loops against them hit the old cap. The default stays 60 s.
+- b8710a5: Add the opt-in `target.generation.temperature: provider_default` agent-workflow setting. Requests
+  then carry no temperature at all, so the provider's own default applies (Google, for example,
+  advises against values below 1.0 for Gemini 3). Saved records show this as
+  `configuration.generation.temperature: null`, distinct from a sent `0`, and workflow reports print
+  "temperature not sent (provider default)". Workflows that omit `temperature` still send and record
+  `0`, byte for byte as before, and existing records still validate. An explicit `null` or empty
+  YAML value is rejected rather than read as an opt-out. In experiments a target's own `temperature`
+  setting still replaces the workflow's value.
+- c79e4e8: Add the opt-in `environment.tool_errors: stop | return` agent-workflow setting. The default, `stop`,
+  still ends a run as `tool_failed` when a tool returns `failed` or `invalid`. With `return`, the
+  error goes back to the model as the tool message (for example
+  `{"status":"failed","code":"not_found"}`) and the loop continues, so the model can correct a wrong
+  argument. Policy denials still stop, every budget still applies, and fault-injection retries keep
+  their existing behaviour. Recoverable runs record `configuration.toolErrors: "return"`, the setting
+  is part of the configuration hash and checkpoint identity, and `akit workflow run` prints the mode.
+- 4567626: Add two opt-in agent-workflow settings. Without them, requests, records, configuration hashes and
+  error strings are byte-identical to before.
+
+  - `environment.max_tool_errors` (0–1000, only with `tool_errors: return`) caps the tool errors
+    returned to the model. The next error stops the run as `budget_exceeded` with the new reason
+    `max_tool_errors`. Capped records carry `configuration.maxToolErrors` and `budgets.toolErrors`.
+    The experiment executor reports the stop as `policy_failed` (`workflow_budget_exceeded`).
+  - `evidence.response_metadata: true` records, per model request, the provider-returned model, the
+    response ID and allowlisted non-secret response headers (request IDs, processing time,
+    rate-limit counts, server timing) in `record.responseMetadata`, and the distinct returned models
+    in `record.responseModels`. Auth, cookie, key, organisation and session headers are never kept,
+    and values are credential-redacted and capped. A 429's rate-limit headers are kept on its failed
+    entry.
+
+  `GenerateOptions.responseMetadata` and `GenerateResult.responseMetadata` carry the opt-in to
+  adapters. The OpenAI-compatible adapter reads the HTTP response only when it's set. Core exports
+  `sanitizeResponseMetadata` and `selectResponseMetadataHeaders`. `readWorkflowRecord` validates the
+  new fields and still reads older records.
+
+- 77e712c: Add opt-in diagnostic evidence for agent workflows and tool loops. Defaults are unchanged: records
+  and case results without the new settings are byte-identical to before, and no existing error
+  string, code or `reason` value changes.
+
+  - `evidence.trace: transcript` keeps the workflow conversation in the record as `transcript`:
+    system and user messages, assistant text, tool call names and arguments, and tool results, in
+    order. Call IDs are hashed the same way as in events. The size is capped by
+    `evidence.transcript_max_bytes` (1024–524288, default 65536); text that doesn't fit ends with
+    `…[truncated]` and later messages are counted. Credential-shaped text (bearer and basic auth,
+    API-key headers, `sk-`/`AIza`/GitHub keys, JWTs, AWS keys, `secret=` assignments) is redacted.
+    Provider round-trip data such as Gemini thought signatures is never kept.
+  - `evidence.error_causes: true` adds `errorCause` to `target_error` records: error class, short
+    code, HTTP status, a short redacted first line of the message, whether a response arrived, and
+    the failed request's elapsed time. A request timeout (`responseReceived: false`, no status) can
+    now be told apart from a 429 or a 5xx.
+  - `setup.toolLoop.errorCauses: true` in scenarios adds the same `errorCause` to
+    `TOOL_GENERATION_FAILED` cases, including the failed request's elapsed time that `latencyMs`
+    leaves out. Run redaction also applies to the message when enabled.
+
+  Opted-in records carry `configuration.evidence`, and `readWorkflowRecord` checks that the new fields
+  match it. `AgentTargetFailure` gains an optional sanitised `cause`; `createModelClientTarget` fills it
+  in.
+
 ## 0.7.1
 
 ### Patch Changes

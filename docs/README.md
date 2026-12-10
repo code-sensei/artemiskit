@@ -16,6 +16,7 @@ Welcome to the ArtemisKit documentation. This guide covers configuration, storag
 | [Controlled execution](./workflow-execution.md) | 0.6.1 sessions, environments, budgets, preflight and evidence retention |
 | [0.6.x release plan](./releases/0.6.x-release-plan.md) | Complete milestone acceptance, independent package versions and sequential npm/tag publication |
 | [0.7.x release plan](./releases/0.7.x-release-plan.md) | Comparative experiment milestones, acceptance and sequential publication |
+| [0.7.2 release](./releases/0.7.2.md) | Gemini fixes, opt-in evidence settings and package map |
 | [0.7.0 release](./releases/0.7.0.md) | Published comparative experiment contract, verification and package map |
 | [Harness experiment](./agent-harness-experiment.md) | Reproducible native/AI SDK/Pi/fx findings and approved integration priorities |
 

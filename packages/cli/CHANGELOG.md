@@ -1,5 +1,64 @@
 # @artemiskit/cli
 
+## 0.7.2
+
+### Patch Changes
+
+- 1ac6298: Add the opt-in `providers.openai.totalIncludesHiddenReasoning` setting. Google's Gemini endpoint
+  reports `total_tokens` for thinking models that includes thinking tokens missing from
+  `completion_tokens`, so usage was unavailable and every agent workflow turn ended as
+  `invalid_response`. With the setting on, a total above prompt + completion is reported as
+  available, with the difference counted as output. Totals below the sum stay unavailable, and the
+  default is unchanged. The setting is accepted in the config file and in scenario
+  `providerConfig`, reaches both `akit run` and `akit workflow run`, and is recorded in run manifests.
+- c79e4e8: Add the opt-in `environment.tool_errors: stop | return` agent-workflow setting. The default, `stop`,
+  still ends a run as `tool_failed` when a tool returns `failed` or `invalid`. With `return`, the
+  error goes back to the model as the tool message (for example
+  `{"status":"failed","code":"not_found"}`) and the loop continues, so the model can correct a wrong
+  argument. Policy denials still stop, every budget still applies, and fault-injection retries keep
+  their existing behaviour. Recoverable runs record `configuration.toolErrors: "return"`, the setting
+  is part of the configuration hash and checkpoint identity, and `akit workflow run` prints the mode.
+- 77e712c: Add opt-in diagnostic evidence for agent workflows and tool loops. Defaults are unchanged: records
+  and case results without the new settings are byte-identical to before, and no existing error
+  string, code or `reason` value changes.
+
+  - `evidence.trace: transcript` keeps the workflow conversation in the record as `transcript`:
+    system and user messages, assistant text, tool call names and arguments, and tool results, in
+    order. Call IDs are hashed the same way as in events. The size is capped by
+    `evidence.transcript_max_bytes` (1024–524288, default 65536); text that doesn't fit ends with
+    `…[truncated]` and later messages are counted. Credential-shaped text (bearer and basic auth,
+    API-key headers, `sk-`/`AIza`/GitHub keys, JWTs, AWS keys, `secret=` assignments) is redacted.
+    Provider round-trip data such as Gemini thought signatures is never kept.
+  - `evidence.error_causes: true` adds `errorCause` to `target_error` records: error class, short
+    code, HTTP status, a short redacted first line of the message, whether a response arrived, and
+    the failed request's elapsed time. A request timeout (`responseReceived: false`, no status) can
+    now be told apart from a 429 or a 5xx.
+  - `setup.toolLoop.errorCauses: true` in scenarios adds the same `errorCause` to
+    `TOOL_GENERATION_FAILED` cases, including the failed request's elapsed time that `latencyMs`
+    leaves out. Run redaction also applies to the message when enabled.
+
+  Opted-in records carry `configuration.evidence`, and `readWorkflowRecord` checks that the new fields
+  match it. `AgentTargetFailure` gains an optional sanitised `cause`; `createModelClientTarget` fills it
+  in.
+
+- Updated dependencies [e278345]
+- Updated dependencies [1ac6298]
+- Updated dependencies [97fafde]
+- Updated dependencies [c7ea040]
+- Updated dependencies [b8710a5]
+- Updated dependencies [c79e4e8]
+- Updated dependencies [4567626]
+- Updated dependencies [77e712c]
+  - @artemiskit/adapter-openai@0.2.2
+  - @artemiskit/core@0.7.2
+  - @artemiskit/reports@0.6.2
+  - @artemiskit/adapter-deepagents@0.2.16
+  - @artemiskit/adapter-langchain@0.2.16
+  - @artemiskit/adapter-ling@0.1.15
+  - @artemiskit/adapter-vercel-ai@0.1.27
+  - @artemiskit/redteam@0.3.15
+  - @artemiskit/sdk@0.7.2
+
 ## 0.7.1
 
 ### Patch Changes

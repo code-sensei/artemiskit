@@ -1,6 +1,6 @@
 # ArtemisKit public roadmap
 
-**Last updated:** 20 November 2026
+**Last updated:** 10 December 2026
 **Status:** Active development
 **License:** Apache-2.0
 
@@ -67,7 +67,7 @@ or mark a release complete before npm installation and remote tag verification p
 [0.6.x release and acceptance plan](docs/releases/0.6.x-release-plan.md).
 The [0.6.0 release record](docs/releases/0.6.0.md) records the published package versions,
 local and npm-installed validation, and matching remote tags.
-0.7.x follows the same rule in order, **0.7.0 → 0.7.1 → 0.7.2 → 0.7.3 → 0.7.4**; see the
+0.7.x follows the same rule in order, **0.7.0 → 0.7.1 → 0.7.2 → 0.7.3 → 0.7.4 → 0.7.5**; see the
 [0.7.x release plan](docs/releases/0.7.x-release-plan.md).
 
 | Target release | Theme | Primary outcome | Depends on |
@@ -99,9 +99,10 @@ increments can be re-ordered when evidence from real assessment work identifies 
 | 0.6.4 | Professional assessment reports | Deterministic, decision-grade reports from sanitized saved evidence. |
 | 0.7.0 | Comparative experiment contract | Provider-neutral workload/model/repetition orchestration for scenario and agent runs. |
 | 0.7.1 | Long-request and reasoning-config fixes | Patch: Bun's fetch idle timeout no longer cuts long requests; `akit run` passes configured reasoning settings through. |
-| 0.7.2 | Comparison eligibility | Explicit unsupported/incomplete work and compatibility qualification before any comparison. |
-| 0.7.3 | Scenario-specific aggregates | Per-model, task, policy, language, and operational summaries with documented uncertainty assumptions. |
-| 0.7.4 | Live-run controls | Explicit approval, concurrency, and paid-provider cost budgets for comparative execution. |
+| 0.7.2 | Gemini fixes and opt-in evidence | Patch: multi-step tool calls and token usage work with Gemini thinking models; opt-in transcripts, error causes and recoverable tool errors. |
+| 0.7.3 | Comparison eligibility | Explicit unsupported/incomplete work and compatibility qualification before any comparison. |
+| 0.7.4 | Scenario-specific aggregates | Per-model, task, policy, language, and operational summaries with documented uncertainty assumptions. |
+| 0.7.5 | Live-run controls | Explicit approval, concurrency, and paid-provider cost budgets for comparative execution. |
 | 0.8.0 | Assessment profile contract | Executable requirements, thresholds, critical failures, and human-review requirements. |
 | 0.8.1 | Reviewed workflow packs | Versioned customer-service, logistics, and other regulated-sector scenario packs with ownership and coverage metadata. |
 | 0.8.2 | Organizational policy controls | Approved-source, data-handling, escalation, approval, tool-authority, and recovery controls. |
@@ -336,14 +337,21 @@ and [publication record](docs/releases/0.7.1-publication.json). The milestones p
 planned as 0.7.1–0.7.3 are now 0.7.2–0.7.4 with unchanged scope, because core's version names
 the milestone and these fixes change core.
 
-#### 0.7.2 — Eligibility and completeness controls
+#### 0.7.2 — Gemini fixes and opt-in evidence (patch)
+
+Versioned on 10 December 2026; publication pending. Fixes multi-step tool calls and token usage
+with Gemini thinking models, and adds opt-in evidence settings that change nothing by default. See
+the [release record](docs/releases/0.7.2.md). The milestones previously planned as 0.7.2–0.7.4
+are now 0.7.3–0.7.5 with unchanged scope.
+
+#### 0.7.3 — Eligibility and completeness controls
 
 - Mark unsupported capabilities and deliberately unavailable measurements explicitly rather than skipping them.
 - Preserve incomplete experiments, cancelled coordinates, target errors, and invalid evaluations in aggregates.
 - Apply 0.5.3 compatibility decisions before computing comparisons or baselines.
 - Exit only when a comparison cannot become more favorable by omitting hard, failed, or unavailable work.
 
-#### 0.7.3 — Scenario-specific aggregation
+#### 0.7.4 — Scenario-specific aggregation
 
 - Produce summaries by model/configuration, workflow, task, language/region, policy/control,
   capability, latency, and cost dimension where evidence exists.
@@ -352,7 +360,7 @@ the milestone and these fixes change core.
   and explicit non-applicability rules.
 - Exit only when no default aggregate presents a universal, context-free model rank.
 
-#### 0.7.4 — Live comparative-run controls
+#### 0.7.5 — Live comparative-run controls
 
 - Require explicit operator approval, target list, concurrency ceiling, maximum attempts, and spend budget for paid-provider runs.
 - Record approval identity/reason, budget consumption, stop conditions, and run-time exclusions.
@@ -563,7 +571,7 @@ or a certification.
 
 ## 0.7 — Comparative benchmark execution
 
-**Status:** 0.7.0 published and verified on npm; 0.7.1 patch published and verified; 0.7.2–0.7.4 planned
+**Status:** 0.7.0 published and verified on npm; 0.7.1 patch published and verified; 0.7.2 patch versioned, publication pending; 0.7.3–0.7.5 planned
 **Goal:** run compatible workloads across models and providers with transparent repetition and
 meaningful comparisons.
 
@@ -578,13 +586,13 @@ experiment identities and comparison rules.
 | Work item | Status |
 | --- | --- |
 | Same declared workload can run against at least two configured adapters | ✅ 0.7.0 published and verified |
-| Unsupported capabilities are explicit rather than silently skipped | `capability_unsupported` shipped in 0.7.0; operator cancellation closes it in 0.7.2 |
+| Unsupported capabilities are explicit rather than silently skipped | `capability_unsupported` shipped in 0.7.0; operator cancellation closes it in 0.7.3 |
 | Retries never masquerade as independent repetitions | ✅ 0.7.0 published and verified |
-| Incomplete experiments remain visible in aggregates | Explicit denominators shipped in 0.7.0; cancelled coordinates in 0.7.2 |
-| Compatibility checks cover workloads, rubrics, policies, and profiles | `assessExperimentCompatibility()` exported in 0.7.0; comparison gating in 0.7.2 |
-| Per-model, task, policy, language, and operational summaries | Target, task, language and policy summaries shipped in 0.7.0; remaining dimensions in 0.7.3 |
-| Any uncertainty method documents sample size and assumptions | 0.7.0 records `uncertainty.method: none`; methods in 0.7.3 |
-| Live paid-provider evaluation has an explicit run budget and approval gate | Live authorization and budgets shipped in 0.7.0; full envelope and paid-provider qualification in 0.7.4 |
+| Incomplete experiments remain visible in aggregates | Explicit denominators shipped in 0.7.0; cancelled coordinates in 0.7.3 |
+| Compatibility checks cover workloads, rubrics, policies, and profiles | `assessExperimentCompatibility()` exported in 0.7.0; comparison gating in 0.7.3 |
+| Per-model, task, policy, language, and operational summaries | Target, task, language and policy summaries shipped in 0.7.0; remaining dimensions in 0.7.4 |
+| Any uncertainty method documents sample size and assumptions | 0.7.0 records `uncertainty.method: none`; methods in 0.7.4 |
+| Live paid-provider evaluation has an explicit run budget and approval gate | Live authorization and budgets shipped in 0.7.0; full envelope and paid-provider qualification in 0.7.5 |
 
 ## 0.8 — Assessment profiles, policy controls, and reviewed packs
 

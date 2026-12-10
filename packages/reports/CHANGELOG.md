@@ -1,5 +1,27 @@
 # @artemiskit/reports
 
+## 0.6.2
+
+### Patch Changes
+
+- b8710a5: Add the opt-in `target.generation.temperature: provider_default` agent-workflow setting. Requests
+  then carry no temperature at all, so the provider's own default applies (Google, for example,
+  advises against values below 1.0 for Gemini 3). Saved records show this as
+  `configuration.generation.temperature: null`, distinct from a sent `0`, and workflow reports print
+  "temperature not sent (provider default)". Workflows that omit `temperature` still send and record
+  `0`, byte for byte as before, and existing records still validate. An explicit `null` or empty
+  YAML value is rejected rather than read as an opt-out. In experiments a target's own `temperature`
+  setting still replaces the workflow's value.
+- Updated dependencies [e278345]
+- Updated dependencies [1ac6298]
+- Updated dependencies [97fafde]
+- Updated dependencies [c7ea040]
+- Updated dependencies [b8710a5]
+- Updated dependencies [c79e4e8]
+- Updated dependencies [4567626]
+- Updated dependencies [77e712c]
+  - @artemiskit/core@0.7.2
+
 ## 0.6.1
 
 ### Patch Changes

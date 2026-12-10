@@ -1,5 +1,19 @@
 # @artemiskit/adapter-langchain
 
+## 0.2.16
+
+### Patch Changes
+
+- Updated dependencies [e278345]
+- Updated dependencies [1ac6298]
+- Updated dependencies [97fafde]
+- Updated dependencies [c7ea040]
+- Updated dependencies [b8710a5]
+- Updated dependencies [c79e4e8]
+- Updated dependencies [4567626]
+- Updated dependencies [77e712c]
+  - @artemiskit/core@0.7.2
+
 ## 0.2.15
 
 ### Patch Changes

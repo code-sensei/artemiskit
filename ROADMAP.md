@@ -75,7 +75,7 @@ local and npm-installed validation, and matching remote tags.
 | 0.4 | Evaluation integrity | Every case distinguishes a valid outcome from an invalid or unavailable measurement. | Released. |
 | 0.5.x | Reproducible evidence | A reviewer can identify what was tested, how, and with which configuration. | 0.4; 0.5.0–0.5.3 released. |
 | 0.6.x | Native harness and assessment-report foundation | Real tool-using agents run in declared environments; evidence becomes a professional assessment report. | 0.4, 0.5 |
-| 0.7.x | Comparative execution | Compatible scenario and agent workloads can run across providers/models with transparent repetition. | 0.4–0.6; 0.7.0 and 0.7.1 released. |
+| 0.7.x | Comparative execution | Compatible scenario and agent workloads can run across providers/models with transparent repetition. | 0.4–0.6; 0.7.0–0.7.2 released. |
 | 0.8.x | Assessment profiles and control packs | Customer workflows, organizational rules, and reviewed scenario/control packs become first-class. | 0.5–0.7 |
 | 0.9.x | Continuous gates and leaderboard | Profile-aware release decisions and scenario-specific public results use the same evidence contract. | 0.4–0.8 |
 | 1.0.x | Stable assurance contracts | Public stability commitment for the core evidence, profile, and execution contracts. | 0.4–0.9 |
@@ -339,9 +339,10 @@ the milestone and these fixes change core.
 
 #### 0.7.2 — Gemini fixes and opt-in evidence (patch)
 
-Versioned on 10 December 2026; publication pending. Fixes multi-step tool calls and token usage
-with Gemini thinking models, and adds opt-in evidence settings that change nothing by default. See
-the [release record](docs/releases/0.7.2.md). The milestones previously planned as 0.7.2–0.7.4
+Published on 10 December 2026. Fixes multi-step tool calls and token usage with Gemini thinking
+models, and adds opt-in evidence settings that change nothing by default. See the
+[release record](docs/releases/0.7.2.md) and
+[publication record](docs/releases/0.7.2-publication.json). The milestones previously planned as 0.7.2–0.7.4
 are now 0.7.3–0.7.5 with unchanged scope.
 
 #### 0.7.3 — Eligibility and completeness controls
@@ -571,7 +572,7 @@ or a certification.
 
 ## 0.7 — Comparative benchmark execution
 
-**Status:** 0.7.0 published and verified on npm; 0.7.1 patch published and verified; 0.7.2 patch versioned, publication pending; 0.7.3–0.7.5 planned
+**Status:** 0.7.0 published and verified on npm; 0.7.1 patch published and verified; 0.7.2 patch published and verified; 0.7.3–0.7.5 planned
 **Goal:** run compatible workloads across models and providers with transparent repetition and
 meaningful comparisons.
 

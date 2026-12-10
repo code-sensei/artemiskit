@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "milestone": "0.7.2",
+  "record": "final-local-release-gate",
+  "status": "passed",
+  "candidate": {
+    "commit": "e559c5c8a7671bca6bbf0f99373432f3039781b9",
+    "subject": "chore(release): version the 0.7.2 patch release",
+    "branch": "main",
+    "note": "Every gate ran on this commit with a clean tracked tree. The commit that adds this record changes only release documentation, not package payloads."
+  },
+  "date": "2026-12-10",
+  "window_utc": {
+    "start": "2026-12-10T18:42:22Z",
+    "end": "2026-12-10T18:59:42Z"
+  },
+  "environment": {
+    "bun": "1.4.2",
+    "node": "v26.8.1",
+    "npm": "12.2.0",
+    "os": "macOS 26.6.2 (25G83) arm64",
+    "docker_server": "29.9.2",
+    "machine_load": "Load average 119 at the start and 29 at the end, on battery power, with unrelated work running. No gate needed a rerun."
+  },
+  "version_commit": {
+    "command": "bun run version",
+    "changesets_consumed": 8,
+    "manifest": "docs/releases/0.7.2.json matches the produced versions exactly",
+    "formatting": "changeset version expanded single-line arrays in package.json files; they were restored so each package.json diff is the version line only",
+    "unchanged": ["@artemiskit/mcp-docker-sandbox@0.1.0"]
+  },
+  "packages": {
+    "@artemiskit/adapter-anthropic": "0.1.27",
+    "@artemiskit/adapter-deepagents": "0.2.16",
+    "@artemiskit/adapter-langchain": "0.2.16",
+    "@artemiskit/adapter-ling": "0.1.15",
+    "@artemiskit/adapter-openai": "0.2.2",
+    "@artemiskit/adapter-trueforge": "0.1.15",
+    "@artemiskit/adapter-vercel-ai": "0.1.27",
+    "@artemiskit/cli": "0.7.2",
+    "@artemiskit/core": "0.7.2",
+    "@artemiskit/redteam": "0.3.15",
+    "@artemiskit/reports": "0.6.2",
+    "@artemiskit/sdk": "0.7.2"
+  },
+  "gates": [
+    {
+      "name": "install",
+      "command": "bun install --frozen-lockfile",
+      "result": "passed",
+      "detail": "lockfile unchanged"
+    },
+    {
+      "name": "build",
+      "command": "bun run build",
+      "result": "passed",
+      "detail": "all workspace packages built"
+    },
+    {
+      "name": "typecheck",
+      "command": "bun run typecheck",
+      "result": "passed",
+      "detail": "13/13 packages plus typecheck:scripts"
+    },
+    {
+      "name": "lint",
+      "command": "bun run lint",
+      "result": "passed",
+      "detail": "0 errors, 29 baseline warnings"
+    },
+    {
+      "name": "tests",
+      "command": "bun test packages scripts packs examples experiments",
+      "result": "passed",
+      "detail": "tracked tests",
+      "passed": 3094,
+      "failed": 0,
+      "assertions": 32502,
+      "files": 147,
+      "seconds": 134.73
+    },
+    {
+      "name": "migration-integrity",
+      "result": "not-run",
+      "reason": "No migration changed since 0.7.1."
+    },
+    {
+      "name": "local-model-smoke",
+      "result": "not-run",
+      "reason": "The local Ollama service wasn't running. Live model behaviour isn't claimed for this release."
+    },
+    {
+      "name": "packed-fresh-consumers",
+      "command": "node scripts/verify-package-consumers.mjs --docker",
+      "result": "passed",
+      "detail": "Packed and installed all 13 public packages together in a fresh consumer; Node, Bun, real Docker and TypeScript checks passed on the first attempt.",
+      "seconds": 217,
+      "checks": [
+        "node-imports",
+        "bun-imports",
+        "workflow-schema",
+        "approval-permissions",
+        "openai-tool-continuation",
+        "ling-tool-continuation",
+        "native-workflow-sessions",
+        "deterministic-outcomes-and-json-schema",
+        "explicit-semantic-judge-and-separate-usage",
+        "saved-v1-v2-v3-compatibility",
+        "offline-workflow-reports-three-views-html-markdown-cli-sdk",
+        "report-resume-denominators-evidence-links-redaction-no-clobber",
+        "separate-process-sdk-checkpoint-resume-node-bun",
+        "checkpoint-identity-budgets-cursor-terminal-refusal-privacy",
+        "task-outcome-cli-exits-and-judge-cancellation",
+        "experiment-pack-validation-cli-sdk-node-bun",
+        "experiment-fixture-run-report-two-kinds-cli-sdk-parity",
+        "experiment-live-refused-without-approval",
+        "bun-cli",
+        "workflow-cli-execution-preflight-interruption",
+        "real-docker-node-bun-sdk-and-cli",
+        "typescript-nodenext",
+        "typescript-bundler",
+        "declaration-finalizer"
+      ],
+      "limitations": [
+        "No external model calls; other providers import-only.",
+        "CLI/MCP retain Bun runtime.",
+        "Docker requires the fixed local image and a trusted local daemon.",
+        "TypeScript uses skipLibCheck for third-party declarations."
+      ],
+      "repository_revision": "e559c5c8a7671bca6bbf0f99373432f3039781b9"
+    },
+    {
+      "name": "release-verifier-local",
+      "command": "bun scripts/verify-release.mjs local docs/releases/0.7.2.json",
+      "result": "passed",
+      "detail": "12 packages"
+    },
+    {
+      "name": "release-verifier-prepublish",
+      "command": "bun scripts/verify-release.mjs prepublish docs/releases/0.7.2.json",
+      "result": "passed",
+      "detail": "12 packages; none of these versions is on npm yet"
+    },
+    {
+      "name": "previous-milestone",
+      "command": "bun scripts/verify-release.mjs completed docs/releases/0.7.1.json",
+      "result": "passed",
+      "detail": "12 packages"
+    },
+    {
+      "name": "publication-plan",
+      "command": "env -u NPM_TOKEN -u NPM_API_KEY -u NODE_AUTH_TOKEN bun scripts/npm-publication.mjs --dry-run",
+      "result": "passed",
+      "detail": "Plans the 12 manifest packages in dependency order; no credential in the environment"
+    }
+  ]
+}

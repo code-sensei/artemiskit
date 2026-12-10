@@ -69,15 +69,15 @@ announcements/
 # Release notes (internal)
 release-notes/
 
-# Marketing content (separate repo)
+# Local content
 marketing-content/
 pitch-deck/
 
-# Demo files for client meetings
+# Local demo files
 demo/
 
-# Guardian examples with real API keys (private)
+# Local guardian examples
 examples/guardian-demo/
 
-# Private client evaluation work for Ant Ling (do not commit)
+# Local evaluation work
 ling-evaluation/

@@ -256,9 +256,6 @@ Not implemented; they depend on the 0.7.0 agent-workflow executor and reviewed f
 
 ## Verification
 
-(Important change: new benchmark content
-that cites external standards).
-
 ### Environment
 
 | Command | Output |

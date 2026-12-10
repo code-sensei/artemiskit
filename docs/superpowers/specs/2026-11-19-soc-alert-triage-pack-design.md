@@ -259,8 +259,6 @@ Not implemented; depends on the agent-workflow executor and reviewed fixtures.
 
 ## Verification
 
-Important change.
-
 ### Environment
 
 | Command | Output |

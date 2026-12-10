@@ -92,6 +92,39 @@ function target(
 }
 const never = <T>(): Promise<T> => new Promise(() => {});
 
+const MAX_CLOCK_STEPS_MS = 2000;
+
+/**
+ * Run a session whose deadline must expire while an operation is in flight. A loaded machine can
+ * spend a whole real-clock budget before that operation starts, so freeze timers and Date.now
+ * until `start` reports it in flight, then step the clock until the session settles.
+ */
+async function runPastDeadline<T>(start: (markInFlight: () => void) => Promise<T>): Promise<T> {
+  let markInFlight: () => void = () => {};
+  const inFlight = new Promise<void>((resolve) => {
+    markInFlight = resolve;
+  });
+  jest.useFakeTimers();
+  try {
+    const running = start(markInFlight);
+    let settled = false;
+    const finished = running.finally(() => {
+      settled = true;
+    });
+    await Promise.race([inFlight, finished]);
+    // Small steps let callbacks run between timers: cleanup arms its bounded drain, snapshot and
+    // close timers one after another on this clock. The bound keeps a hang a test failure.
+    for (let step = 0; step < MAX_CLOCK_STEPS_MS && !settled; step++) {
+      jest.advanceTimersByTime(1);
+      await Promise.resolve();
+    }
+    if (!settled) throw new Error('the session did not settle after its deadline');
+    return await finished;
+  } finally {
+    jest.useRealTimers();
+  }
+}
+
 describe('native workflow session host', () => {
   test('multi-turn tool correlation, reusable session and isolated working inputs', async () => {
     const workflow = fixture();
@@ -461,22 +494,25 @@ describe('native workflow session host', () => {
       release = resolve;
     });
     let closed = false;
-    const result = await runAgentWorkflow({
-      workflow,
-      target: target([]),
-      cleanupTimeoutMs: 30,
-      environmentFactory: async (options) => {
-        const environment = await createSimulatedWorkflowEnvironment(options);
-        await delayed;
-        return {
-          ...environment,
-          close: async (signal) => {
-            closed = true;
-            return environment.close(signal);
-          },
-        };
-      },
-    });
+    const result = await runPastDeadline((markInFlight) =>
+      runAgentWorkflow({
+        workflow,
+        target: target([]),
+        cleanupTimeoutMs: 30,
+        environmentFactory: async (options) => {
+          const environment = await createSimulatedWorkflowEnvironment(options);
+          markInFlight();
+          await delayed;
+          return {
+            ...environment,
+            close: async (signal) => {
+              closed = true;
+              return environment.close(signal);
+            },
+          };
+        },
+      })
+    );
     expect(result.record.cleanup.status).toBe('unresolved');
     release();
     await new Promise((resolve) => setTimeout(resolve, 20));
@@ -486,11 +522,16 @@ describe('native workflow session host', () => {
   test('callbacks settling inside the drain window leave no synthetic pending operation', async () => {
     const workflow = fixture();
     workflow.environment.policy.budgets.timeout_ms = 20;
-    const result = await runAgentWorkflow({
-      workflow,
-      cleanupTimeoutMs: 300,
-      target: target(() => new Promise((resolve) => setTimeout(() => resolve(answer()), 50))),
-    });
+    const result = await runPastDeadline((markInFlight) =>
+      runAgentWorkflow({
+        workflow,
+        cleanupTimeoutMs: 300,
+        target: target(() => {
+          markInFlight();
+          return new Promise((resolve) => setTimeout(() => resolve(answer()), 50));
+        }),
+      })
+    );
     expect(result.record.execution).toBe('timeout');
     expect(result.record.cleanup.status).toBe('completed');
     expect(result.record.cleanup.pendingOperations).toBe(0);
@@ -577,17 +618,22 @@ describe('native workflow session host', () => {
   test('tracks hidden legacy transport after bounded facade returns', async () => {
     const workflow = fixture();
     workflow.environment.policy.budgets.timeout_ms = 15;
-    const bridge = createModelClientTarget({
-      provider: 'custom',
-      capabilities: async () => ({
-        streaming: false,
-        functionCalling: true,
-        toolUse: true,
-        maxContext: 1000,
-      }),
-      generate: () => never(),
+    const result = await runPastDeadline((markInFlight) => {
+      const bridge = createModelClientTarget({
+        provider: 'custom',
+        capabilities: async () => ({
+          streaming: false,
+          functionCalling: true,
+          toolUse: true,
+          maxContext: 1000,
+        }),
+        generate: () => {
+          markInFlight();
+          return never();
+        },
+      });
+      return runAgentWorkflow({ workflow, target: bridge, cleanupTimeoutMs: 30 });
     });
-    const result = await runAgentWorkflow({ workflow, target: bridge, cleanupTimeoutMs: 30 });
     expect(result.record.execution).toBe('timeout');
     expect(result.record.cleanup.status).toBe('unresolved');
     expect(result.record.usage.inFlightUnknown).toBe(true);

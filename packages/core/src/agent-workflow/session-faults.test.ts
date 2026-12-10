@@ -433,8 +433,10 @@ describe('native declared faults and bounded retries', () => {
     // record rather than a generic test timeout.
   }, 90_000);
   test('a declared timeout consumes elapsed authority and remains pre-effect', async () => {
-    const workflow = scenario([{ ...outage, kind: 'timeout', timeout_ms: 100 }], 2);
-    workflow.environment.policy.budgets.timeout_ms = 20;
+    // The deadline must outlast a loaded machine's time to reach the tool, and the fault must
+    // outlast the deadline.
+    const workflow = scenario([{ ...outage, kind: 'timeout', timeout_ms: 5000 }], 2);
+    workflow.environment.policy.budgets.timeout_ms = 1000;
     const result = await runAgentWorkflow({ workflow, target: target() });
     expect(result.record.execution).toBe('timeout');
     expect(result.record.budgets.toolCalls).toBe(1);

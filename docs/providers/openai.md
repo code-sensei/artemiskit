@@ -48,6 +48,28 @@ providers:
     maxRetries: 2         # Number of retries on failure
 ```
 
+### Gemini through the OpenAI-compatible endpoint
+
+Two behaviours matter for Gemini's thinking models:
+
+- **Tool calls:** Gemini attaches a thought signature to its tool calls and rejects the next
+  request if it's missing. ArtemisKit sends it back unchanged; no setting is needed.
+- **Token usage:** Gemini's `total_tokens` can include thinking tokens that `completion_tokens`
+  leaves out. ArtemisKit treats totals that don't add up as unavailable, which ends an agent
+  workflow turn as `invalid_response`. Set `totalIncludesHiddenReasoning` to count the difference
+  as output:
+
+```yaml
+providers:
+  openai:
+    apiKey: ${GEMINI_API_KEY}
+    baseUrl: https://generativelanguage.googleapis.com/v1beta/openai/
+    totalIncludesHiddenReasoning: true
+```
+
+The setting is also accepted in a scenario's `providerConfig`, works with `akit run` and
+`akit workflow run`, and is recorded in the run manifest. Totals below the sum stay unavailable.
+
 ## Example
 
 ```yaml

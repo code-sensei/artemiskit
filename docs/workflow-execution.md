@@ -154,6 +154,49 @@ of the configuration hash only when present. Opted-in records carry
 `configuration.evidence.responseMetadata: true`, and `readWorkflowRecord` checks that the entries
 cover every model request. Without it, requests and records are unchanged.
 
+## Sampling temperature
+
+A workflow that sets no temperature sends `0` with every target request. To send a fixed value, or
+none at all, set `target.generation.temperature`:
+
+```yaml
+target:
+  provider: openai
+  model: configured-by-runner
+  generation:
+    temperature: provider_default
+```
+
+With `provider_default`, requests carry no temperature, so the provider's own default applies. Use
+it when the provider advises against low values, as Google does for Gemini 3. The record shows
+`configuration.generation.temperature: null`, and reports say "temperature not sent (provider
+default)". An explicit `null` or empty value is rejected. In experiments, a target's own
+`temperature` setting replaces the workflow's value.
+
+## Opt-in diagnostic evidence
+
+Two more `evidence` settings help explain a run. Both are off by default, and without them records
+are unchanged:
+
+```yaml
+evidence:
+  trace: transcript            # default: summary
+  transcript_max_bytes: 65536  # 1024-524288; only with trace: transcript
+  error_causes: true
+  artifacts: checksums
+  redact: true
+```
+
+`trace: transcript` saves the conversation as `record.transcript`: system and user messages,
+assistant text, tool calls with arguments, and tool results. Call IDs are hashed. Text beyond the
+byte cap ends with `…[truncated]`, and later messages are only counted. Text that looks like a
+credential is redacted, but everything else is kept. **A transcript can contain prompts and
+fixture data, so treat the record as sensitive.**
+
+`error_causes: true` adds `errorCause` to `target_error` records: error class, short code, HTTP
+status, a redacted first line of the message, whether a response arrived and the elapsed time. Use
+it to tell a timeout from a 429 or a 5xx.
+
 ## Preflight and validation
 
 Offline scenario validation parses the contract without loading referenced fixtures, creating an
@@ -288,7 +331,8 @@ artifacts discarded.
 
 ## Retain evidence deliberately
 
-Persist the bounded `result.record` by default. Working state and transcripts can contain fixture
+Persist the bounded `result.record` by default. If you opted in to `evidence.trace: transcript`, that
+record also holds the conversation; store it like the working data below. Working state and transcripts can contain fixture
 content, prompts, model responses, draft recipients and file contents; they are not sanitized
 execution evidence. Event callbacks and the session event stream expose bounded metadata rather
 than tool arguments or response text.

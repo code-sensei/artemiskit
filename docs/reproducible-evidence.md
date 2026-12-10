@@ -75,6 +75,34 @@ records. This deliberately includes OpenAI-compatible local endpoints such as Ol
 estimate is not local spend evidence. A CLI `--budget` now fails closed when compatible, attested
 USD cost evidence is unavailable.
 
+## Opt-in failure evidence for `akit run` (0.7.2)
+
+These scenario settings are off by default. Without them, requests and manifests are unchanged:
+
+```yaml
+errorCauses: true           # why each failed target request failed
+recordResponseModel: true   # which model the provider says answered
+setup:
+  toolLoop:
+    enabled: true
+    toolErrors: return      # default: stop
+    maxToolErrors: 5        # 0-100; only with toolErrors: return
+    timeoutMs: 600000       # up to 3600000 (one hour); default 60000
+```
+
+- **`errorCauses`** records a sanitised `errorCause` for every failed target request: class, code,
+  HTTP status, message, whether a response arrived and elapsed time. Failed retries carry it as
+  `attempt_evidence[].error_cause`. `setup.toolLoop.errorCauses` limits it to tool-loop failures.
+- **`recordResponseModel`** adds `providerResponses`: the model and response ID returned for each
+  target request. Compare it with the requested model.
+- **`toolErrors: return`** sends a tool error back to the model and continues, instead of ending
+  the case. It covers unknown tools, invalid arguments, unmatched fixtures and oversized results.
+  Grading doesn't change. `toolLoop.toolErrorsReturned` counts the errors. Passing `maxToolErrors`
+  ends the case as `TOOL_LOOP_MAX_TOOL_ERRORS`.
+
+A run that lets the model recover from tool errors is easier than one that doesn't. Don't compare
+the two.
+
 ## Canonicalization and redaction
 
 Identity inputs are sorted recursively before serialization and SHA-256 hashing. Values under keys

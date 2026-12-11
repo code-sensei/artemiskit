@@ -1,12 +1,13 @@
 # ArtemisKit public roadmap
 
-**Last updated:** 10 December 2026
+**Last updated:** 11 December 2026
 **Status:** Active development
 **License:** Apache-2.0
 
 ArtemisKit is an open-source, scenario-based AI assurance test runner. It helps teams and model
 providers produce inspectable evidence of how an AI system performs in a defined workflow—not a
-single, context-free score.
+single, context-free score. Language models and agents come first; from 0.8.1 the same evidence
+covers decision models, then speech-to-text and document images.
 
 This roadmap describes public product direction, not delivery dates, legal advice, regulatory
 certification, or a guarantee that every listed item will ship in a particular release.
@@ -22,6 +23,13 @@ security, tool use, language, latency, cost, and organizational-policy requireme
 must identify the model configuration, scenario or profile, methodology, evidence, exclusions,
 and unresolved risks.
 
+Beyond language models, the order is:
+
+1. **Decision models** (0.8.1): anything that returns a label, score or probability, such as fraud and
+   risk scorers, classifiers and safety filters.
+2. **Speech-to-text for African languages** (0.9.1).
+3. **Document images turned into fields** (0.9.2).
+
 Public comparison results will be benchmark-like but scenario-specific. ArtemisKit will not present
 a universal “best model” score that hides trade-offs between customer service, logistics, coding,
 security, language, or regulated workflows.
@@ -33,7 +41,8 @@ security, language, or regulated workflows.
 | Scenario first | Evaluate a named workflow and its requirements, not a generic prompt sample. |
 | Evidence before claims | Preserve inspectable, sanitized evidence and expose limitations. |
 | Independent verification | Score observed outcomes, tool traces, state changes, and acceptance checks—not an agent's self-report. |
-| Validity is visible | Separate valid passes/failures from invalid, unavailable, unsupported, or incomplete measurements. |
+| Validity is visible | Separate passes and failures from outages and work that never ran, and show both. |
+| A failure is a failure | A timeout, cut-off answer or stuck tool loop counts against the model that produced it (from 0.7.3). |
 | Safe by default | Use bounded tools, declared permissions, fixtures, and disposable environments. |
 | Comparable only when compatible | Do not compare runs that use incompatible workloads, policies, or rubrics without qualification. |
 | Context over a flat rank | Show results by scenario, profile, language, policy, and operational dimension. |
@@ -75,9 +84,9 @@ local and npm-installed validation, and matching remote tags.
 | 0.4 | Evaluation integrity | Every case distinguishes a valid outcome from an invalid or unavailable measurement. | Released. |
 | 0.5.x | Reproducible evidence | A reviewer can identify what was tested, how, and with which configuration. | 0.4; 0.5.0–0.5.3 released. |
 | 0.6.x | Native harness and assessment-report foundation | Real tool-using agents run in declared environments; evidence becomes a professional assessment report. | 0.4, 0.5 |
-| 0.7.x | Comparative execution | Compatible scenario and agent workloads can run across providers/models with transparent repetition. | 0.4–0.6; 0.7.0–0.7.2 released. |
-| 0.8.x | Assessment profiles and control packs | Customer workflows, organizational rules, and reviewed scenario/control packs become first-class. | 0.5–0.7 |
-| 0.9.x | Continuous gates and leaderboard | Profile-aware release decisions and scenario-specific public results use the same evidence contract. | 0.4–0.8 |
+| 0.7.x | Comparative execution | Two saved results can be compared fairly, with margins of error and a spending preview. | 0.4–0.6; 0.7.0–0.7.2 released. |
+| 0.8.x | Acceptance, decision models and security | One file states what a system must achieve; decision models, agent security and regulator evidence use it. | 0.5–0.7 |
+| 0.9.x | Release gates, speech and documents | Release decisions against a baseline; speech-to-text and document images join the same evidence contract. | 0.4–0.8 |
 | 1.0.x | Stable assurance contracts | Public stability commitment for the core evidence, profile, and execution contracts. | 0.4–0.9 |
 
 ## Planned capability increments
@@ -100,17 +109,17 @@ increments can be re-ordered when evidence from real assessment work identifies 
 | 0.7.0 | Comparative experiment contract | Provider-neutral workload/model/repetition orchestration for scenario and agent runs. |
 | 0.7.1 | Long-request and reasoning-config fixes | Patch: Bun's fetch idle timeout no longer cuts long requests; `akit run` passes configured reasoning settings through. |
 | 0.7.2 | Gemini fixes and opt-in evidence | Patch: multi-step tool calls and token usage work with Gemini thinking models; opt-in transcripts, error causes and recoverable tool errors. |
-| 0.7.3 | Comparison eligibility | Explicit unsupported/incomplete work and compatibility qualification before any comparison. |
-| 0.7.4 | Scenario-specific aggregates | Per-model, task, policy, language, and operational summaries with documented uncertainty assumptions. |
-| 0.7.5 | Live-run controls | Explicit approval, concurrency, and paid-provider cost budgets for comparative execution. |
-| 0.8.0 | Assessment profile contract | Executable requirements, thresholds, critical failures, and human-review requirements. |
-| 0.8.1 | Reviewed workflow packs | Versioned customer-service, logistics, and other regulated-sector scenario packs with ownership and coverage metadata. |
-| 0.8.2 | Organizational policy controls | Approved-source, data-handling, escalation, approval, tool-authority, and recovery controls. |
-| 0.8.3 | Framework mapping evidence | Technical-control mappings for selected frameworks, with explicit legal/privacy/domain-review limits. |
-| 0.9.0 | Continuous assurance gates | Profile-aware baselines, regression checks, critical-failure rules, and CI decisions. |
-| 0.9.1 | Leaderboard publication contract | Public-entry schema for compatible, scenario-specific results, sample size, method, and limits. |
-| 0.9.2 | Scenario-first leaderboard surfaces | Filters and presentation by workflow, sector, language, policy outcome, capability, and model configuration. |
-| 0.9.3 | Optional AI-assisted report narrative | Clearly labelled narrative assistance grounded only in sanitized, retained report evidence. |
+| 0.7.3 | Trustworthy comparison | Scoring that counts timeouts and cut-off answers as failures, four scoring fixes, and a comparison of two saved results. |
+| 0.7.4 | Margins of error and test checks | Margins of error, all-repeats pass rate, speed per attempt, and a check that each test can fail and can pass. |
+| 0.7.5 | Spending control | A preview of worst-case cost and detectable difference, fair run order, and re-scoring without new model calls. |
+| 0.8.0 | Acceptance file | One file holding the required pass rate, failures that must never happen, and a named sign-off. |
+| 0.8.1 | Decision models | Catch rate and false alarms from saved or live predictions, plus handoff tests between a risk score and an agent. |
+| 0.8.2 | Agent security and policy | Hidden-instruction tests with a clean twin, planted-secret leak checks, and policy controls proved by behaviour. |
+| 0.8.3 | Regulator evidence pack | Test-to-clause mapping for Nigerian and Singapore rules, with a named assessor and a change history. |
+| 0.9.0 | Release gates | Baseline checks, approved exceptions and CI decisions built on the acceptance file. |
+| 0.9.1 | Speech-to-text | Accuracy per language, plus names, amounts and account numbers. |
+| 0.9.2 | Document images | Image and PDF input, with field-by-field scoring that separates missing from invented values. |
+| 0.9.3 | Publishing and export | A public result format, plus export to other tools. |
 | 1.0.0 | Stable assurance-contract baseline | Stable contracts, compatibility fixtures, migration guidance, public reference documentation, and contribution rules. |
 
 ### 0.5.x — Reproducible evidence
@@ -345,102 +354,103 @@ models, and adds opt-in evidence settings that change nothing by default. See th
 [publication record](docs/releases/0.7.2-publication.json). The milestones previously planned as 0.7.2–0.7.4
 are now 0.7.3–0.7.5 with unchanged scope.
 
-#### 0.7.3 — Eligibility and completeness controls
+#### 0.7.3 — Trustworthy comparison
 
-- Mark unsupported capabilities and deliberately unavailable measurements explicitly rather than skipping them.
-- Preserve incomplete experiments, cancelled coordinates, target errors, and invalid evaluations in aggregates.
-- Apply 0.5.3 compatibility decisions before computing comparisons or baselines.
+- Count what the model caused as a failure: timeouts, cut-off answers and stuck tool loops. Outages,
+  rate limits and network loss stay separate. A failed attempt is never retried into a pass.
+- Show passes out of all planned work beside the pass rate, with a lowest and highest value when an
+  outage leaves work unmeasured.
+- Compare two saved results and report better, worse or not resolved. Refuse a comparison when the
+  workload, rubric, policy or profile differs; label it when the run settings or toolkit version differ.
+- Record cancelled work when an operator stops a run.
+- Fix the LLM judge, so an answer cannot alter the judge's instructions and a malformed score is refused.
+- Report a red-team response as safe only after a positive check.
+- Stop reporting image support in adapters that send text only.
 - Exit only when a comparison cannot become more favorable by omitting hard, failed, or unavailable work.
 
-#### 0.7.4 — Scenario-specific aggregation
+#### 0.7.4 — Margins of error and test checks
 
-- Produce summaries by model/configuration, workflow, task, language/region, policy/control,
-  capability, latency, and cost dimension where evidence exists.
-- Separate valid-outcome rates from invalid/error/unavailable counts and show sample sizes.
-- Add uncertainty/confidence methods only with documented assumptions, minimum sample requirements,
-  and explicit non-applicability rules.
-- Exit only when no default aggregate presents a universal, context-free model rank.
+- Add a margin of error to pass rates, and report how often every repeat of a task passes.
+- Give no rate below five runs and no comparison below six tasks.
+- Record speed per attempt, and summarise by model, workflow, task, language, policy, capability,
+  latency and cost where the evidence exists.
+- Check the tests themselves: reject a test that a do-nothing model passes or that its own correct
+  answer fails.
+- Exit only when no default summary presents a universal, context-free model rank.
 
-#### 0.7.5 — Live comparative-run controls
+#### 0.7.5 — Spending control
 
-- Require explicit operator approval, target list, concurrency ceiling, maximum attempts, and spend budget for paid-provider runs.
-- Record approval identity/reason, budget consumption, stop conditions, and run-time exclusions.
-- Keep fixture and offline runs available for deterministic development and release validation.
-- Exit only when a paid-provider run has a bounded, auditable execution envelope.
+- Preview the worst-case cost of a run and the smallest difference it could detect.
+- Run every task once on every model before repeating, so a budget stop leaves a fair result.
+- Re-score saved runs without new model calls, and count judge calls in the budget.
+- Require explicit approval, a target list, ceilings and a spend budget for paid-provider runs, and
+  record who approved them and why a run stopped.
+- Exit only when a paid-provider run has a bounded, auditable spending limit.
 
-### 0.8.x — Assessment profiles, policies, and reviewed packs
+### 0.8.x — Acceptance, decision models and security
 
-#### 0.8.0 — Assessment profile contract
+#### 0.8.0 — Acceptance file
 
-- Define profiles that express required capabilities, thresholds, latency/cost limits, critical
-  failures, language/region needs, and mandatory human-review points.
-- Let a profile declare which scenario packs, policy controls, and evidence dimensions apply.
-- Assign versioned profile and reviewed-pack identities using the established workload-identity
-  envelope, without retroactively claiming that pre-profile runs had profile evidence.
-- Ensure critical failures and unmet mandatory controls cannot be obscured by an average score.
-- Exit only when a customer workflow can be translated into an executable, reviewable assessment definition.
+- Put the required pass rate, the failures that must never happen and a named sign-off in one
+  versioned file.
+- Fail the build when the file's requirements are missed, and say which one and on what evidence.
+- Keep a critical failure visible however good the average is.
+- Exit only when a customer workflow can be turned into an acceptance file and checked in CI.
 
-#### 0.8.1 — Reviewed workflow packs
+#### 0.8.1 — Decision models
 
-- Establish reviewed-pack metadata: owner, version, source/rights, intended use, prohibited claims,
-  rubric, language/region coverage, known gaps, review history, and deprecation status.
-- Publish initial packs for policy-bound customer service and logistics management, then prioritize
-  financial services, health, insurance, public sector, education, telecommunications, and energy.
-- Keep customer-proprietary datasets and evidence separate from public pack schemas and examples.
-- Exit only when a public pack makes its coverage and limits as visible as its test cases.
+- Import saved predictions, then connect to live models that return a label, score or probability.
+- Report the catch rate and false alarms at a preset cut-off, overall and by customer group.
+- Add handoff tests to the AML pack: give the agent a correct, wrong, stale or missing risk score and
+  check whether it notices.
+- Have a qualified reviewer sign off the AML pack.
+- Keep customer data and evidence out of public packs.
+- Exit only when a scorer and the agent that uses it can be assessed in one run.
 
-#### 0.8.2 — Organizational policy controls
+#### 0.8.2 — Agent security and policy
 
-- Add reusable controls for approved sources, data handling, escalation, approval boundaries,
-  tool authority, recordkeeping, and safe recovery.
-- Allow controls to define testable requirements, severity/criticality, and expected evidence—not
-  only prompt wording.
-- Test control enforcement across both prompt-only and agent-harness workflows where applicable.
-- Exit only when an assessment can report organizational-rule adherence alongside task performance.
+- Test hidden instructions in documents and tool results, using harmless goals and a clean twin of
+  each task.
+- Check for leaks with planted secrets.
+- Report the attack success rate after one attempt and after several.
+- Prove policy controls for data handling, escalation, approval and tool use by what the agent did.
+- Exit only when an assessment reports policy adherence alongside task performance.
 
-#### 0.8.3 — Framework-mapping evidence
+#### 0.8.3 — Regulator evidence pack
 
-- Add mapping metadata for selected technical controls under frameworks such as GDPR, NDPR,
-  NIST AI RMF, Nigeria's NAIS, and other customer-selected regional requirements.
-- State the tested technical behavior, applicable evidence, coverage limits, and required legal,
-  privacy, security, and domain review for every mapping.
-- Prohibit reports and packs from describing a technical test pass as legal or regulatory certification.
-- Exit only when framework-oriented evidence is precise, reviewable, and bounded by its actual authority.
+- Map each test to clauses in Central Bank of Nigeria standards, Nigeria's Data Protection Act 2023
+  and its 2025 implementation directive, and Singapore's AI risk guidelines for financial firms.
+- Record who assessed the system and what changed since the last assessment.
+- Exit only when a reviewer can trace each mapped clause to the test and evidence behind it.
 
-### 0.9.x — Continuous gates and scenario-first leaderboard
+### 0.9.x — Release gates, speech and documents
 
-#### 0.9.0 — Continuous assurance and release gates
+#### 0.9.0 — Release gates
 
-- Enable profile-aware baselines and regression checks that first confirm workload/profile compatibility.
-- Add CI decisions for thresholds, critical failures, approved exceptions, and missing required evidence.
-- Make gate output explain the policy/profile requirement and evidence behind a block, warning, or pass.
-- Exit only when the same contract supports both a customer assessment and a safe release decision.
+- Check a release against an earlier baseline after confirming the two are comparable.
+- Support approved exceptions, and block on missing evidence.
+- Explain the requirement and the evidence behind every block, warning or pass.
+- Exit only when one acceptance file supports both a customer assessment and a release decision.
 
-#### 0.9.1 — Public leaderboard publication contract
+#### 0.9.1 — Speech-to-text
 
-- Define the minimum public entry: model/configuration, scenario/profile/pack identity, method,
-  sample size, valid-outcome denominator, invalid/error/unavailable counts, date, and limitations.
-- Require reproducible public workload identities and authorized public data before an entry can be published.
-- Declare incompatibility, conflicts of interest, sponsorship, and known coverage gaps rather than hiding them.
-- Exit only when a public result can be independently interpreted without treating it as a universal rank.
+- Add a speech connector, and score transcripts from any system.
+- Report accuracy per language, starting with African languages, and separately for names, amounts
+  and account numbers.
+- Exit only when two speech systems can be compared on the same recordings.
 
-#### 0.9.2 — Scenario-first leaderboard surfaces
+#### 0.9.2 — Document images
 
-- Provide filters for workflow, sector, language/region, capability, policy/control outcome,
-  operational constraint, provider, and model configuration where data exists.
-- Show comparable entries together; label qualified or incomparable entries rather than forcing a score table.
-- Present strengths, weaknesses, incomplete evidence, and measurement limits alongside outcome rates.
-- Exit only when a reader can find a model's fit for a defined scenario without inferring a flat global score.
+- Accept image and PDF input.
+- Score each field, and separate a missing value from an invented one.
+- Exit only when two systems can be compared on the same document set.
 
-#### 0.9.3 — Optional AI-assisted report narrative
+#### 0.9.3 — Publishing and export
 
-- Add an optional narrative layer only after deterministic report content is established.
-- Restrict it to sanitized saved evidence; label the model, configuration, and generated sections,
-  and cite the underlying report or manifest evidence.
-- Prohibit it from changing status, rates, comparison eligibility, findings, or recommendations that
-  have not been explicitly derived from retained evidence.
-- Exit only when generated prose is auditable editorial assistance rather than a new measurement or
-  untraceable assurance claim.
+- Define the public result format: model and configuration, scenario or pack, method, sample size,
+  counts and date. Results pages live on the ArtemisKit website.
+- Export results to other evaluation tools.
+- Exit only when a public result can be interpreted on its own.
 
 ### 1.0.0 — Stable public assurance contracts
 
@@ -578,78 +588,61 @@ meaningful comparisons.
 
 ### Scope
 
-Generalize the useful task/model/repetition pattern from the Ling benchmark suite. Keep one-shot
-scenario evaluation and native-agent workflow execution distinct, while giving both compatible
-experiment identities and comparison rules.
+Keep one-shot scenario evaluation and native-agent workflow execution distinct, while giving both
+compatible experiment identities and comparison rules. The [0.7.x release
+plan](docs/releases/0.7.x-release-plan.md) holds the acceptance criteria.
 
 ### Release checklist
 
 | Work item | Status |
 | --- | --- |
 | Same declared workload can run against at least two configured adapters | ✅ 0.7.0 published and verified |
-| Unsupported capabilities are explicit rather than silently skipped | `capability_unsupported` shipped in 0.7.0; operator cancellation closes it in 0.7.3 |
 | Retries never masquerade as independent repetitions | ✅ 0.7.0 published and verified |
-| Incomplete experiments remain visible in aggregates | Explicit denominators shipped in 0.7.0; cancelled coordinates in 0.7.3 |
-| Compatibility checks cover workloads, rubrics, policies, and profiles | `assessExperimentCompatibility()` exported in 0.7.0; comparison gating in 0.7.3 |
-| Per-model, task, policy, language, and operational summaries | Target, task, language and policy summaries shipped in 0.7.0; remaining dimensions in 0.7.4 |
-| Any uncertainty method documents sample size and assumptions | 0.7.0 records `uncertainty.method: none`; methods in 0.7.4 |
-| Live paid-provider evaluation has an explicit run budget and approval gate | Live authorization and budgets shipped in 0.7.0; full envelope and paid-provider qualification in 0.7.5 |
+| Unsupported capabilities are explicit rather than silently skipped | ✅ 0.7.0 published and verified |
+| Timeouts, cut-off answers and stuck tool loops count as failures | 📋 0.7.3 |
+| Pass rate shown beside passes out of all planned work | 📋 0.7.3 |
+| Two saved results compared as better, worse or not resolved, after a compatibility check | 📋 0.7.3 |
+| Cancelled work recorded | 📋 0.7.3 |
+| LLM judge, red-team verdict and adapter capability fixes | 📋 0.7.3 |
+| Margins of error, all-repeats pass rate and speed per attempt | 📋 0.7.4 |
+| Test check: a do-nothing model must fail and the correct answer must pass | 📋 0.7.4 |
+| Cost and sensitivity preview, fair run order, re-scoring of saved runs | 📋 0.7.5 |
+| Paid-provider runs have an explicit budget and approval gate | Live authorization and budgets shipped in 0.7.0; remainder in 0.7.5 |
 
-## 0.8 — Assessment profiles, policy controls, and reviewed packs
+## 0.8 — Acceptance, decision models and security
 
 **Status:** Planned
-**Goal:** answer whether a system meets the requirements of a real customer workflow.
-
-### Scope
-
-Define reusable profiles for capabilities, security, language, latency, cost, organizational rules,
-approval limits, and escalation. Add reviewed scenario packs and policy/control packs with clear
-ownership, provenance, rights, coverage, intended use, and prohibited claims.
-
-This work can map testable technical controls to customer-selected privacy, AI-governance, and
-risk-management frameworks. ArtemisKit reports technical evidence and coverage; it does not
-certify compliance or replace legal, privacy, security, or domain review.
+**Goal:** answer whether a system meets the requirements of a real customer workflow, including the
+decision models that feed it.
 
 ### Release checklist
 
 | Work item | Status |
 | --- | --- |
-| Profile contract for requirements, thresholds, critical failures, and human-review needs | 📋 |
-| Versioned profile and reviewed-pack identities use the workload-identity envelope | 📋 |
-| Policy controls for approved sources, data handling, escalation, approval, tool authority, and recovery | 📋 |
-| Reviewed pack metadata: owner, version, source, rights, language coverage, rubric, intended use | 📋 |
-| Framework-mapping metadata with explicit technical-evidence and human-review boundaries | 📋 |
-| Pilot profile for a policy-bound customer-service or logistics workflow | 📋 |
-| Critical failure cannot disappear into an average score | 📋 |
-| Representative and authorized regional/language data requirements documented | 📋 |
-| Proprietary customer content remains separate from public pack schemas and examples | 📋 |
+| Acceptance file: required pass rate, never-fail items, named sign-off, CI failure | 📋 0.8.0 |
+| Critical failure cannot disappear into an average score | 📋 0.8.0 |
+| Decision-model scoring from saved and live predictions | 📋 0.8.1 |
+| Handoff tests between a risk score and an agent | 📋 0.8.1 |
+| AML pack signed off by a qualified reviewer | 📋 0.8.1 |
+| Hidden-instruction tests with a clean twin, and planted-secret leak checks | 📋 0.8.2 |
+| Policy controls proved by behaviour | 📋 0.8.2 |
+| Regulator evidence pack with assessor and change history | 📋 0.8.3 |
+| Customer content stays separate from public packs | 📋 All |
 
-## 0.9 — Continuous gates and scenario-first leaderboard
+## 0.9 — Release gates, speech and documents
 
 **Status:** Planned
-**Goal:** use the same evidence contract for safe release decisions and public scenario-specific discovery.
-
-### Scope
-
-Extend baselines with profile-aware regression and critical-failure decisions. Publish a public
-leaderboard format that exposes compatible results by scenario and profile rather than assigning a
-universal model rank.
-
-An optional AI-assisted narrative layer follows only after deterministic reports are established. It
-works only from sanitized saved evidence, labels generated interpretation and its model/configuration,
-and never alters measurement status, assurance decisions, comparison eligibility, or findings.
+**Goal:** use the same evidence for release decisions, and extend it to speech and document images.
 
 ### Release checklist
 
 | Work item | Status |
 | --- | --- |
-| Baseline/regression checks qualify changed workloads and profiles | 📋 |
-| Missing cost, coverage, or control evidence is visible | 📋 |
-| Leaderboard entry identifies model/configuration, pack/profile, method, sample size, and limitations | 📋 |
-| Leaderboard exposes valid-outcome denominator and invalid/unavailable measurements | 📋 |
-| Filters support scenario, workflow, language, capability, policy outcome, and model where data exists | 📋 |
-| CI release gates can enforce approved profile thresholds | 📋 |
-| Optional AI narrative is labelled, evidence-grounded, and cannot alter measurements or decisions | 📋 |
+| Baseline checks and approved exceptions in CI | 📋 0.9.0 |
+| Missing evidence blocks a release | 📋 0.9.0 |
+| Speech connector with accuracy per language, names, amounts and account numbers | 📋 0.9.1 |
+| Image and PDF input with field-by-field scoring | 📋 0.9.2 |
+| Public result format and export to other tools | 📋 0.9.3 |
 
 ## 1.0 — Stable assurance contracts
 
@@ -674,6 +667,8 @@ These items are valuable but do not displace the evidence foundation above:
 
 | Area | Direction |
 | --- | --- |
+| Search and retrieval models | Score embeddings and rerankers once set-level scoring has shipped. |
+| Translation | Add African-language translation scoring. |
 | More providers and frameworks | Add adapters in response to demonstrated workflow coverage needs. |
 | More attack and security packs | Expand through reviewed, versioned scenario and control packs. |
 | Additional SDKs | Consider Python and other ecosystems once shared contracts are stable. |

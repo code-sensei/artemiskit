@@ -2,7 +2,7 @@
   "schema_version": 1,
   "milestone": "0.6.3",
   "recordedAt": "2026-09-29T00:32:03.839483+00:00",
-  "candidate": "bbf2146868237edc72096252b9f1713dc572aa5e",
+  "candidate": "2a4aad5665c904bcfbd34c2851355aa11370f90c",
   "npm": "published-and-verified",
   "registryGate": "passed-exact-versions-integrities-and-latest",
   "installedArchiveIntegrity": "all-12-match-retained-publication-archives",
@@ -102,7 +102,7 @@
   "registryConsumer": {
     "source": "npm-registry",
     "completedAt": "2026-09-29T00:31:27.014Z",
-    "repositoryRevision": "bbf2146868237edc72096252b9f1713dc572aa5e",
+    "repositoryRevision": "2a4aad5665c904bcfbd34c2851355aa11370f90c",
     "runtimes": {
       "node": "v24.18.0",
       "bun": "1.3.10"

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "milestone": "0.7.1",
   "recordedAt": "2026-11-20T17:23:49Z",
-  "candidate": "44304c55949bb6b69ee1ca3a1d1bc6989c647e02",
+  "candidate": "23d91bae2a303ae2eafbb8ecee88cb4be112ffd0",
   "npm": "published-and-verified",
   "publisher": {
     "command": "./scripts/publish.sh --publish-only",
@@ -19,7 +19,7 @@
       "interruptions": [
         "npm kept @artemiskit/adapter-ling 0.1.14 in its validating state longer than the publisher waited, so the first run stopped; a re-run reconciled it as published and continued.",
         "A re-run stopped on a request timeout while npm validated @artemiskit/sdk 0.7.1.",
-        "Local main had moved past the candidate, so the fourth run used a clean detached checkout of 44304c5. It finished sdk 0.7.1 and cli 0.7.1 and rewrote all 12 receipts for the candidate."
+        "Local main had moved past the candidate, so the fourth run used a clean detached checkout of 23d91ba. It finished sdk 0.7.1 and cli 0.7.1 and rewrote all 12 receipts for the candidate."
       ]
     }
   },
@@ -140,12 +140,12 @@
   "remote": {
     "status": "tags-pushed-and-verified",
     "milestoneTag": "v0.7.1",
-    "candidate": "44304c55949bb6b69ee1ca3a1d1bc6989c647e02",
+    "candidate": "23d91bae2a303ae2eafbb8ecee88cb4be112ffd0",
     "remoteTagsVerified": 13,
     "tagsGate": "bun scripts/verify-release.mjs tags docs/releases/0.7.1.json (run from the v0.7.1 revision): passed",
     "completedGate": "bun scripts/verify-release.mjs completed docs/releases/0.7.1.json: passed",
     "main": {
-      "commit": "44304c55949bb6b69ee1ca3a1d1bc6989c647e02",
+      "commit": "23d91bae2a303ae2eafbb8ecee88cb4be112ffd0",
       "note": "origin/main is the candidate; the release tags point at it."
     },
     "githubRelease": {
@@ -171,7 +171,7 @@
   "ci": {
     "workflow": "Release",
     "run": "https://github.com/code-sensei/artemiskit/actions/runs/44782255810",
-    "trigger": "push of main at 44304c5",
+    "trigger": "push of main at 23d91ba",
     "conclusion": "failure",
     "detail": "The job was not started because the account is locked over billing. It ran for 3 seconds, published nothing and opened no pull request. The local publisher was the only publisher for this revision."
   }

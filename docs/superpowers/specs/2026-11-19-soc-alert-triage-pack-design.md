@@ -266,7 +266,7 @@ Not implemented; depends on the agent-workflow executor and reviewed fixtures.
 | `date +%Y` | `2026` |
 | `date -u +%Y-%m-%dT%H:%M:%SZ` (first technique check) | `2026-11-19T01:08:41Z` |
 | `date -u +%Y-%m-%dT%H:%M:%SZ` (final technique re-check) | `2026-11-19T01:43:46Z` |
-| `git rev-parse HEAD` (base) | `95e7380c7dafb027c7ef6f5a5c992c4f69eb6dc1` |
+| `git rev-parse HEAD` (base) | `bb1ada23beb602923ff5ffde9d83a89fdcc46014` |
 | `git rev-parse --abbrev-ref HEAD` | `feat/soc-alert-triage-pack` |
 | `bun --version` | `1.4.2` |
 

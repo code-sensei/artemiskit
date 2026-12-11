@@ -2,7 +2,7 @@
   "schema_version": 1,
   "milestone": "0.7.0",
   "recordedAt": "2026-11-20T01:50:03Z",
-  "candidate": "8c811f3b97b712a610a2f7fd60051d1b2df7e07d",
+  "candidate": "f0d8d5db4ed318e94070ef1d86d97dc3bfd62ad0",
   "npm": "published-and-verified",
   "publisher": {
     "command": "./scripts/publish.sh --publish-only",
@@ -131,13 +131,13 @@
   "remote": {
     "status": "tags-pushed-and-verified",
     "milestoneTag": "v0.7.0",
-    "candidate": "8c811f3b97b712a610a2f7fd60051d1b2df7e07d",
+    "candidate": "f0d8d5db4ed318e94070ef1d86d97dc3bfd62ad0",
     "remoteTagsVerified": 13,
     "tagsGate": "bun scripts/verify-release.mjs tags docs/releases/0.7.0.json (run from the v0.7.0 revision): passed",
     "completedGate": "bun scripts/verify-release.mjs completed docs/releases/0.7.0.json: passed",
     "main": {
-      "commit": "06dfae2c8c4937f3af3dc2bd88c89ca097752040",
-      "note": "Merge of three remote-only docs commits (a64ca0a, f2827a0, 4e6b5ce) onto the candidate; no package payload changes. The release tags stay on the candidate."
+      "commit": "d20bde37ebce5630e0a650f713684e238586dba7",
+      "note": "Merge of three remote-only docs commits (79b639c, c576a64, 0eb5ba1) onto the candidate; no package payload changes. The release tags stay on the candidate."
     },
     "githubRelease": {
       "url": "https://github.com/code-sensei/artemiskit/releases/tag/v0.7.0",
@@ -146,7 +146,7 @@
     "docs": {
       "repository": "https://github.com/code-sensei/artemiskit-docs",
       "commit": "830523e8623262c176ff039934bf903daa089f2b",
-      "submodulePointerCommit": "28bacac"
+      "submodulePointerCommit": "419003b"
     }
   },
   "registryConsumer": {
@@ -167,7 +167,7 @@
   "ci": {
     "workflow": "Release",
     "run": "https://github.com/code-sensei/artemiskit/actions/runs/44656017069",
-    "trigger": "push of main at 06dfae2",
+    "trigger": "push of main at d20bde3",
     "conclusion": "failure",
     "detail": "The job was not started because the account is locked over billing. It ran for 3 seconds, published nothing and opened no pull request. The local publisher was the only publisher for this revision."
   }

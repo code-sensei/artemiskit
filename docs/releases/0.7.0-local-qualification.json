@@ -8,7 +8,7 @@
     {
       "date": "2026-11-20",
       "title": "Clean AML thinking-off re-run",
-      "summary": "aml-transaction-review think-off-v2 ran live with the corrected pack (fb762e6: optional answer keys accept null) and is the AML thinking-off result. The first AML run stays as history (scoring as_run_with_defective_pack).",
+      "summary": "aml-transaction-review think-off-v2 ran live with the corrected pack (ba63c30: optional answer keys accept null) and is the AML thinking-off result. The first AML run stays as history (scoring as_run_with_defective_pack).",
       "run": "aml-transaction-review think-off-v2"
     }
   ],
@@ -102,9 +102,9 @@
       "presence_penalty": 1.5,
       "min_p": null
     },
-    "run_cli_commit": "32b75321afe9aec51003b19bf4aab8434706809c",
+    "run_cli_commit": "32b4c4eb3dc9f0208ce417ad05ac565d4408464b",
     "run_cli_commit_aml_think_off_v2": "ac7e8e4081d92db9cbe82da1995598c974ada85d",
-    "report_cli_commit": "f344b196ff10a0edfe30127a66f115e6e4ac8445"
+    "report_cli_commit": "85563f17566a1f0fca1e3f1bf2f95c13fe963480"
   },
   "protocol": {
     "manifest_pattern": "packs/<pack>/experiment.local-think-off.yaml",
@@ -339,7 +339,7 @@
       "build": {
         "run_cli_commit": "ac7e8e4081d92db9cbe82da1995598c974ada85d",
         "on_main": false,
-        "note": "One commit over 32b7532. git diff fb762e6 ac7e8e4 -- packs/aml-transaction-review packs/_tools and git diff 32b7532 ac7e8e4 -- packages are both empty: corrected AML pack and pack tools, same CLI code as the first run. The driver checked before starting that the worktree's AML pack and packs/_tools had no changes against fb762e6; evidence records dirty: true and commit ac7e8e4 for all 300 coordinates."
+        "note": "One commit over 32b4c4e. git diff ba63c30 ac7e8e4 -- packs/aml-transaction-review packs/_tools and git diff 32b4c4e ac7e8e4 -- packages are both empty: corrected AML pack and pack tools, same CLI code as the first run. The driver checked before starting that the worktree's AML pack and packs/_tools had no changes against ba63c30; evidence records dirty: true and commit ac7e8e4 for all 300 coordinates."
       },
       "driver": {
         "kind": "replacement driver",
@@ -364,7 +364,7 @@
       "retry_attempts": 0,
       "result_sha256": "60c3e81b53d94b215b463082eceb99255ad503b5ce200bd683d48dd2aa6a7acf",
       "evidence_files_verified": 300,
-      "report_cli_commit": "5cc8625d1221fcd259d3ed252cc97d232f3a14c1",
+      "report_cli_commit": "602f97a0af0067aed7d7305f0f6b5c06683a08e7",
       "targets": [
         {
           "target_id": "qwen3.5-4b-think-off",
@@ -543,10 +543,10 @@
     "The live contract ran end to end three times: 924 coordinates, 3,402 requests, 6,705,364 tokens, no budget stop, no retries, no infrastructure failures; the report verified every evidence SHA-256.",
     "Truncation was classified as invalid / response_truncated and the CLI exited 5 (valid-measurement coverage incomplete) instead of 0.",
     "soc-alert-triage failures are substantive (technique mapping, classification, severity, decision, rule IDs), not format errors.",
-    "The AML pack defect (optional answer keys rejected null) was caught and fixed: 259b2b3 accepts null for optional keys, 3301998 adds a shared pack check, fb762e6 documents it. All 300 AML evidence files embed the pre-fix schema.",
-    "Results saved by the CLI at 32b7532 regenerate offline with the current main reporter, including case-level summaries added after the runs.",
+    "The AML pack defect (optional answer keys rejected null) was caught and fixed: 926c863 accepts null for optional keys, 3301998 adds a shared pack check, ba63c30 documents it. All 300 AML evidence files embed the pre-fix schema.",
+    "Results saved by the CLI at 32b4c4e regenerate offline with the current main reporter, including case-level summaries added after the runs.",
     "Addendum 2026-11-20: the clean AML think-off-v2 re-run with the corrected pack exited 0 with 300/300 valid coordinates, 1,062 requests and 2,112,068 tokens; 4b 7/150 tasks fully passed, 214/531 cases (40.3%); 9b 11/150, 278/531 (52.4%). It reproduced the offline re-score case by case and repeated 1,050 of 1,062 responses (98.9%) byte for byte.",
-    "Git provenance is captured per coordinate: the run worktree was edited during the AML and soc-alert-triage runs (later committed outside main as ac7e8e4) and evidence records dirty: true. Task sources are SHA-256-verified before parsing and the soc-alert-triage and ng-egov-services task files are unchanged from 32b7532 to f344b19."
+    "Git provenance is captured per coordinate: the run worktree was edited during the AML and soc-alert-triage runs (later committed outside main as ac7e8e4) and evidence records dirty: true. Task sources are SHA-256-verified before parsing and the soc-alert-triage and ng-egov-services task files are unchanged from 32b4c4e to 85563f1."
   ],
   "limitations": [
     "Draft, unreviewed packs; results are not claims about the workflow, compliance or advice quality.",
@@ -556,7 +556,7 @@
     "No ranking or winner implied; uncertainty.method is none.",
     "Seeds do not give bitwise reproducibility: a pre-run CLI re-run differed in 1 of 22 responses, and the AML think-off-v2 re-run differed in 12 of 1,062.",
     "The first AML run measured a defective rubric and stays only as history; think-off-v2 is the AML thinking-off result.",
-    "Runs used pre-release build 32b7532; later main commits refactored the scenario executor and added the agent-workflow executor and case-level summaries. agent_workflow tasks are not exercised.",
+    "Runs used pre-release build 32b4c4e; later main commits refactored the scenario executor and added the agent-workflow executor and case-level summaries. agent_workflow tasks are not exercised.",
     "Thinking-on runs are in progress and not covered. The first attempt was halted when Ollama 0.33.3 cancelled a non-streaming thinking request at 5m5s (default 5-minute load timeout; HTTP 500); ng-egov-services thinking-on stopped with usage_unreported (exit 4) and the AML thinking-on run that followed was stopped by hand. A replacement driver re-runs thinking-on for all three packs with OLLAMA_LOAD_TIMEOUT=60m; results to follow."
   ]
 }

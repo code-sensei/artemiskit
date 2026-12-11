@@ -1,7 +1,7 @@
 {
   "source": "local-tarballs",
   "completedAt": "2026-09-27T01:21:32.750Z",
-  "repositoryRevision": "634c837a95914731fa4629c342883c34a3cee9cb",
+  "repositoryRevision": "52064bdc166d166d3227c77e335fbacd581c0f7c",
   "runtimes": {
     "node": "v24.18.0",
     "bun": "1.3.10"
@@ -48,7 +48,7 @@
     "Docker requires the fixed local image and a trusted local daemon.",
     "TypeScript uses skipLibCheck for third-party declarations."
   ],
-  "qualifiedPackageRevision": "cda0126346f860aa8f34aa0eb9b52a232f27aa16",
+  "qualifiedPackageRevision": "abc122b0ae6f8a19e3344d356d49a8608533acf1",
   "revisionNote": "The consumer ran with version/fixture edits in the working tree at repositoryRevision; those exact changes are committed in qualifiedPackageRevision. All 13 repacked archives match the tested SHA512 bytes. Subsequent release documentation does not change package payloads.",
   "archiveInspection": {
     "archives": [

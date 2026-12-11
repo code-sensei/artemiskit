@@ -2,7 +2,7 @@
   "schema_version": 1,
   "milestone": "0.7.2",
   "recordedAt": "2026-12-10T20:40:00Z",
-  "candidate": "fd08fe1784cb45b333ca42758fe9865479017fb3",
+  "candidate": "1e5cba265b7948fadafc0129a63b34187c72c0ad",
   "npm": "published-and-verified",
   "publisher": {
     "command": "./scripts/publish.sh --publish-only",
@@ -17,8 +17,8 @@
       "count": 3,
       "detail": "Two runs stopped at the test step before any upload. The third ran on the candidate and published all 12 packages without interruption. No version was published twice, replaced or unpublished.",
       "interruptions": [
-        "The first run, on 79d3588, also ran tests from an untracked local folder, and one timed out. ca3b741 keeps untracked local evaluations out of the release tests.",
-        "The second run, on ca3b741, hit a core deadline test that raced a loaded machine. fd08fe1 fixes it and three tests with the same race."
+        "The first run, on a0608f6, also ran tests from an untracked local folder, and one timed out. ba4d1c0 keeps untracked local evaluations out of the release tests.",
+        "The second run, on ba4d1c0, hit a core deadline test that raced a loaded machine. 1e5cba2 fixes it and three tests with the same race."
       ]
     },
     "gate": "2,826 tests passed and 0 failed in 146 files; install, build, typecheck and lint passed"
@@ -140,12 +140,12 @@
   "remote": {
     "status": "tags-pushed-and-verified",
     "milestoneTag": "v0.7.2",
-    "candidate": "fd08fe1784cb45b333ca42758fe9865479017fb3",
+    "candidate": "1e5cba265b7948fadafc0129a63b34187c72c0ad",
     "remoteTagsVerified": 13,
     "tagsGate": "bun scripts/verify-release.mjs tags docs/releases/0.7.2.json (run from the v0.7.2 revision): passed",
     "completedGate": "bun scripts/verify-release.mjs completed docs/releases/0.7.2.json: passed",
     "main": {
-      "commit": "fd08fe1784cb45b333ca42758fe9865479017fb3",
+      "commit": "1e5cba265b7948fadafc0129a63b34187c72c0ad",
       "note": "origin/main was the candidate when the tags were pushed; the release tags point at it."
     },
     "githubRelease": {
@@ -173,7 +173,7 @@
   "ci": {
     "workflow": "Release",
     "run": "https://github.com/code-sensei/artemiskit/actions/runs/48641750427",
-    "trigger": "push of main at fd08fe1",
+    "trigger": "push of main at 1e5cba2",
     "conclusion": "failure",
     "detail": "The job was not started because the account is locked over billing. It published nothing. The local publisher was the only publisher for this revision."
   }

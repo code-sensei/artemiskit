@@ -2,7 +2,7 @@
   "schema_version": 1,
   "milestone": "0.6.4",
   "recordedAt": "2026-09-29T23:53:51Z",
-  "candidate": "4eaaec14961b17a99e1570581337a24e8b8a97d5",
+  "candidate": "9b1080e303515df9403b90c107a974f97467cfdb",
   "npm": "published-and-verified",
   "registryGate": "bun scripts/verify-release.mjs registry docs/releases/0.6.4.json: passed",
   "installedArchiveIntegrity": "all-12-match-registry-integrities",
@@ -95,7 +95,7 @@
   "remote": {
     "status": "published-and-verified",
     "milestoneTag": "v0.6.4",
-    "candidate": "4eaaec14961b17a99e1570581337a24e8b8a97d5",
+    "candidate": "9b1080e303515df9403b90c107a974f97467cfdb",
     "remoteTagsVerified": 13,
     "completedGate": "bun scripts/verify-release.mjs completed docs/releases/0.6.4.json: passed",
     "githubRelease": "https://github.com/code-sensei/artemiskit/releases/tag/v0.6.4",

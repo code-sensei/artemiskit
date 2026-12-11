@@ -150,7 +150,7 @@ task you supplied.
 
 ## Compatibility snapshot
 
-On 2026-08-22, commit `b76117ac70ecd56e75da28cb07a763542a0bb087` was exercised three
+On 2026-08-22, commit `5802e85e8a8b9675ecfe85fba10f112c57033d2e` was exercised three
 times per model against the same scenario-repair task with temperature 0, a ten-iteration limit,
 TrueForge 0.1.4, and the Ling Studio endpoint.
 

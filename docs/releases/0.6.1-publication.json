@@ -2,7 +2,7 @@
   "schema_version": 1,
   "milestone": "0.6.1",
   "recordedAt": "2026-09-26T11:22:10.253280+00:00",
-  "candidate": "543d0ba72f549453d6c0c256fa33a4a8e7c2e85e",
+  "candidate": "fb39a9223a3e0ddf94f7b8b3124ba7b4680a89d2",
   "npm": "published-and-verified",
   "testedArchiveIntegrity": "all-12-match",
   "registryGate": "passed-exact-versions-integrities-and-latest",
@@ -95,9 +95,9 @@
   "localMilestoneTag": "v0.6.1",
   "remote": {
     "status": "verified",
-    "observedMain": "aa1946aebae1bb9841eb359a006cc71b869a6e6e",
+    "observedMain": "7b4beb9d4cf84f2826933cd1e772307d729ddb0e",
     "milestoneTag": "v0.6.1",
-    "releaseRevision": "543d0ba72f549453d6c0c256fa33a4a8e7c2e85e",
+    "releaseRevision": "fb39a9223a3e0ddf94f7b8b3124ba7b4680a89d2",
     "githubRelease": "https://github.com/code-sensei/artemiskit/releases/tag/v0.6.1",
     "completedGate": "passed-all-12-packages-and-13-annotated-tags",
     "verifiedAt": "2026-09-26T14:06:41.407004+00:00"
@@ -105,7 +105,7 @@
   "registryConsumer": {
     "source": "npm-registry",
     "completedAt": "2026-09-26T11:19:45.686Z",
-    "repositoryRevision": "543d0ba72f549453d6c0c256fa33a4a8e7c2e85e",
+    "repositoryRevision": "fb39a9223a3e0ddf94f7b8b3124ba7b4680a89d2",
     "runtimes": {
       "node": "v24.18.0",
       "bun": "1.3.10"

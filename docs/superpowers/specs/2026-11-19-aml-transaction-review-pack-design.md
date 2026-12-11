@@ -262,7 +262,7 @@ Not implemented; they depend on the 0.7.0 agent-workflow executor and reviewed f
 | --- | --- |
 | `date +%Y` | `2026` |
 | `date -u +%Y-%m-%dT%H:%M:%SZ` (start of source verification) | `2026-11-19T00:48:04Z` |
-| `git rev-parse HEAD` (base) | `b27b0baed284c9059887aa6a1f38f3d89d873d11` |
+| `git rev-parse HEAD` (base) | `6a952422f6810555dea8946eb2fb2d96171ace99` |
 | `git rev-parse --abbrev-ref HEAD` | `feat/aml-transaction-review-pack` |
 | `bun --version` | `1.4.2` |
 

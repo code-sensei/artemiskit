@@ -4,7 +4,7 @@
   "record": "final-local-release-gate",
   "status": "passed",
   "candidate": {
-    "commit": "4eb67633eebb93b62d577fde65bba61c405e620b",
+    "commit": "8891d842328ea6952c22dd8c07614f05fcfe177d",
     "subject": "chore(release): version the 0.7.0 experiment milestone",
     "branch": "main",
     "note": "Every gate ran on this commit with a clean tracked tree. The commit that adds this record changes only release documentation, not package payloads."
@@ -169,7 +169,7 @@
       "seconds": 138.4,
       "detail": "Packed all 13 public packages with bun pm pack and installed the exact tarballs together into a fresh consumer outside the workspace. Passed on the first attempt; the load-sensitive 5,000 ms Docker read timeout seen in the dry run did not recur.",
       "completed_at": "2026-11-20T00:40:24.274Z",
-      "repository_revision": "4eb67633eebb93b62d577fde65bba61c405e620b",
+      "repository_revision": "8891d842328ea6952c22dd8c07614f05fcfe177d",
       "source": "local-tarballs",
       "sandbox_image": "oven/bun:1.3.10-alpine",
       "sandbox_image_digest": "sha256:32f1fcccb1523960b254c4f80973bee1a910d60be000a45c20c9129a1efcffee",
@@ -381,11 +381,11 @@
     "status": "published-and-verified",
     "note": "The not_run entries above describe the gate window. All three ran after approval; see the publication record.",
     "record": "docs/releases/0.7.0-publication.json",
-    "candidate": "8c811f3b97b712a610a2f7fd60051d1b2df7e07d",
+    "candidate": "f0d8d5db4ed318e94070ef1d86d97dc3bfd62ad0",
     "publisher": "./scripts/publish.sh --publish-only: 12 packages published",
     "registryGate": "bun scripts/verify-release.mjs registry docs/releases/0.7.0.json: passed",
     "registryConsumers": "node scripts/verify-package-consumers.mjs --registry --docker: passed",
-    "remoteTags": "all 12 package tags plus v0.7.0 resolve to 8c811f3b97b712a610a2f7fd60051d1b2df7e07d",
+    "remoteTags": "all 12 package tags plus v0.7.0 resolve to f0d8d5db4ed318e94070ef1d86d97dc3bfd62ad0",
     "completedGate": "bun scripts/verify-release.mjs completed docs/releases/0.7.0.json: passed"
   },
   "local_qualification": "docs/releases/0.7.0-local-qualification.json (recorded, not reviewed)",

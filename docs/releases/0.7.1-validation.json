@@ -4,10 +4,10 @@
   "record": "final-local-release-gate",
   "status": "passed",
   "candidate": {
-    "commit": "b1c4ff8bcbfabca713a7c25a7c58385dd043a0df",
+    "commit": "a23ed4e150914a19d2cabd842d2b7a21b63f15b4",
     "subject": "chore(lint): ignore the local private-evaluations folder in Biome",
     "branch": "main",
-    "note": "Every gate ran on this commit with a clean tracked tree. It follows the version commit e24e6625b472a61e32644015972f26502218628b and changes only biome.json. The commit that adds this record changes only release documentation, not package payloads."
+    "note": "Every gate ran on this commit with a clean tracked tree. It follows the version commit a584f48ee9f964149fde02a0c4a811b97c9d9ca0 and changes only biome.json. The commit that adds this record changes only release documentation, not package payloads."
   },
   "date": "2026-11-20",
   "window_utc": {
@@ -24,7 +24,7 @@
     "machine_load": "Load average 8-17 during the gate; a local benchmark run (Ollama) was in progress on the same host and was not interrupted."
   },
   "version_commit": {
-    "commit": "e24e6625b472a61e32644015972f26502218628b",
+    "commit": "a584f48ee9f964149fde02a0c4a811b97c9d9ca0",
     "command": "bun run version",
     "changesets_consumed": 2,
     "changesets": [
@@ -93,7 +93,7 @@
       "detail": "All 29 warnings are the established noExplicitAny warnings in packages/sdk.",
       "fixed_failure": {
         "first_run": "On the version commit, bun run lint exited 1 with 13 errors and 41 warnings. All 13 errors and 12 warnings were in private-evaluations/, a local folder excluded from git through .git/info/exclude but not ignored by Biome; tracked code had 0 errors and the 29 baseline warnings.",
-        "fix": "b1c4ff8 adds private-evaluations to biome.json files.ignore, alongside the other local evaluation folders. No tracked source changed."
+        "fix": "a23ed4e adds private-evaluations to biome.json files.ignore, alongside the other local evaluation folders. No tracked source changed."
       }
     },
     {
@@ -145,7 +145,7 @@
       "name": "migration-integrity",
       "command": "bun run test:migration:integrity",
       "result": "not-run",
-      "reason": "No migration changed since 0.7.0: git diff 8c811f3 HEAD -- supabase is empty. The 0.7.0 gate passed it on the same migrations."
+      "reason": "No migration changed since 0.7.0: git diff f0d8d5d HEAD -- supabase is empty. The 0.7.0 gate passed it on the same migrations."
     },
     {
       "name": "packed-fresh-consumers",
@@ -159,7 +159,7 @@
       "seconds": 105,
       "detail": "Packed all 13 public packages with bun pm pack and installed the exact tarballs together into a fresh consumer outside the workspace. Passed on the first attempt; the load-sensitive 5,000 ms Docker read timeout did not occur, so no rerun was needed.",
       "completed_at": "2026-11-20T16:04:51.609Z",
-      "repository_revision": "b1c4ff8bcbfabca713a7c25a7c58385dd043a0df",
+      "repository_revision": "a23ed4e150914a19d2cabd842d2b7a21b63f15b4",
       "source": "local-tarballs",
       "sandbox_image": "oven/bun:1.3.10-alpine",
       "sandbox_image_digest": "sha256:32f1fcccb1523960b254c4f80973bee1a910d60be000a45c20c9129a1efcffee",

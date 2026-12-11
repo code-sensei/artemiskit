@@ -1,7 +1,7 @@
 {
   "source": "local-tarballs",
   "completedAt": "2026-09-29T00:39:49.291Z",
-  "repositoryRevision": "0432ed55c95c59e10cb290be556ceee444932add",
+  "repositoryRevision": "357283cbacee866ac3a36705bd5726b7b2c9194b",
   "runtimes": {
     "node": "v24.18.0",
     "bun": "1.3.10"
@@ -147,7 +147,7 @@
       "status": "published-and-verified",
       "registryGate": "bun scripts/verify-release.mjs registry docs/releases/0.6.4.json: passed",
       "registryConsumers": "node scripts/verify-package-consumers.mjs --registry --docker: passed",
-      "remoteTags": "all 12 package tags plus v0.6.4 resolve to 4eaaec14961b17a99e1570581337a24e8b8a97d5",
+      "remoteTags": "all 12 package tags plus v0.6.4 resolve to 9b1080e303515df9403b90c107a974f97467cfdb",
       "completedGate": "bun scripts/verify-release.mjs completed docs/releases/0.6.4.json: passed",
       "githubRelease": "https://github.com/code-sensei/artemiskit/releases/tag/v0.6.4"
     },
@@ -159,7 +159,7 @@
       "files": 113,
       "scopeNote": "Includes 35 additional ignored local tests outside the version-controlled release. The packages/scripts/examples command separately verifies the distributable source scope."
     },
-    "testRevision": "4bf01df"
+    "testRevision": "903b26e"
   },
   "validationLimits": [
     "macOS arm64; Chromium desktop/mobile/print only; no complete assistive technology audit",
@@ -167,7 +167,7 @@
     "Publisher-shell test shared 5s deadline timed out twice across qualification; test now has 5s per child/15s combined with all assertions retained. Production deadlines and CI unchanged.",
     "Unchanged 5ms semantic late-usage test failed once during final tracked run; direct 35 tests / 375 assertions and unchanged full tracked 1732 tests / 7877 assertions rerun passed. Timing sensitivity remains a test limitation."
   ],
-  "qualifiedPackageRevision": "0432ed55c95c59e10cb290be556ceee444932add",
+  "qualifiedPackageRevision": "357283cbacee866ac3a36705bd5726b7b2c9194b",
   "revisionNote": "Final consumer includes the CLI runtime-artifact exclusion and publisher guard; exact package changes committed at qualifiedPackageRevision. Subsequent release documentation does not change package payloads.",
   "archiveInspection": {
     "archives": [
